@@ -672,6 +672,7 @@ export const FIELD_LABELS: Record<string, string> = {
   "channels.discord.threadBindings.enabled": "Discord Thread Binding Enabled",
   "channels.discord.threadBindings.ttlHours": "Discord Thread Binding TTL (hours)",
   "channels.discord.threadBindings.spawnSubagentSessions": "Discord Thread-Bound Subagent Spawn",
+  "channels.discord.threadBindings.spawnAcpSessions": "Discord Thread-Bound ACP Spawn",
   "channels.discord.ui.components.accentColor": "Discord Component Accent Color",
   "channels.discord.intents.presence": "Discord Presence Intent",
   "channels.discord.intents.guildMembers": "Discord Guild Members Intent",
