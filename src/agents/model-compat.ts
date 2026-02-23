@@ -11,7 +11,11 @@ export function normalizeModelCompat(model: Model<Api>): Model<Api> {
     model.provider === "moonshot" ||
     baseUrl.includes("moonshot.ai") ||
     baseUrl.includes("moonshot.cn");
-  if ((!isZai && !isMoonshot) || !isOpenAiCompletionsModel(model)) {
+  const isDashScope =
+    model.provider === "dashscope" ||
+    model.provider === "bailian" ||
+    baseUrl.includes("dashscope.aliyuncs.com");
+  if ((!isZai && !isMoonshot && !isDashScope) || !isOpenAiCompletionsModel(model)) {
     return model;
   }
 
