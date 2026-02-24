@@ -2813,6 +2813,9 @@ public struct ExecApprovalRequestParams: Codable, Sendable {
     public let agentid: AnyCodable?
     public let resolvedpath: AnyCodable?
     public let sessionkey: AnyCodable?
+    public let env: AnyCodable?
+    public let runtimeoutms: AnyCodable?
+    public let needsscreenrecording: AnyCodable?
     public let timeoutms: Int?
     public let twophase: Bool?
 
@@ -2827,6 +2830,9 @@ public struct ExecApprovalRequestParams: Codable, Sendable {
         agentid: AnyCodable?,
         resolvedpath: AnyCodable?,
         sessionkey: AnyCodable?,
+        env: AnyCodable?,
+        runtimeoutms: AnyCodable?,
+        needsscreenrecording: AnyCodable?,
         timeoutms: Int?,
         twophase: Bool?)
     {
@@ -2840,6 +2846,9 @@ public struct ExecApprovalRequestParams: Codable, Sendable {
         self.agentid = agentid
         self.resolvedpath = resolvedpath
         self.sessionkey = sessionkey
+        self.env = env
+        self.runtimeoutms = runtimeoutms
+        self.needsscreenrecording = needsscreenrecording
         self.timeoutms = timeoutms
         self.twophase = twophase
     }
@@ -2855,6 +2864,9 @@ public struct ExecApprovalRequestParams: Codable, Sendable {
         case agentid = "agentId"
         case resolvedpath = "resolvedPath"
         case sessionkey = "sessionKey"
+        case env
+        case runtimeoutms = "runTimeoutMs"
+        case needsscreenrecording = "needsScreenRecording"
         case timeoutms = "timeoutMs"
         case twophase = "twoPhase"
     }
