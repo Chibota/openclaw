@@ -193,6 +193,7 @@ describe("packNpmSpecToArchive", () => {
   it("returns friendly error for 404 (package not on npm)", async () => {
     const cwd = await createFixtureDir();
     mockPackCommandResult({
+      stdout: "",
       stderr: "npm error code E404\nnpm error 404  '@openclaw/whatsapp@*' is not in this registry.",
       code: 1,
     });
