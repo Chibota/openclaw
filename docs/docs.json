@@ -1271,6 +1271,39 @@
                 ]
               },
               {
+                "group": "Development docs",
+                "pages": [
+                  "development/index",
+                  "development/developer-reference",
+                  "development/architecture",
+                  "development/changelog-analysis",
+                  "development/agents-guidelines"
+                ]
+              },
+              {
+                "group": "Development analysis",
+                "pages": [
+                  "development/analysis/core-engine",
+                  "development/analysis/agent-system",
+                  "development/analysis/channels",
+                  "development/analysis/cli-config-infra",
+                  "development/analysis/cli-tools-media",
+                  "development/analysis/gateway-config-infra",
+                  "development/analysis/memory-cron-media",
+                  "development/analysis/security-plugins",
+                  "development/analysis/security-web-browser",
+                  "development/analysis/utils-support"
+                ]
+              },
+              {
+                "group": "Development PR reviews",
+                "pages": [
+                  "development/pr-reviews/pr-16960-analysis",
+                  "development/pr-reviews/pr-16946-validation-opus",
+                  "development/pr-reviews/pr-16946-validation-minimax"
+                ]
+              },
+              {
                 "group": "Concept internals",
                 "pages": [
                   "concepts/typebox",
