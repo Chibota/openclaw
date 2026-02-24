@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { BARE_SESSION_RESET_PROMPT } from "../../auto-reply/reply/session-reset-prompt.js";
 import { agentHandlers } from "./agent.js";
-import type { GatewayRequestContext } from "./types.js";
+import type { GatewayClient, GatewayRequestContext } from "./types.js";
 
 const mocks = vi.hoisted(() => ({
   loadSessionEntry: vi.fn(),
@@ -179,6 +179,7 @@ async function invokeAgent(
     respond?: ReturnType<typeof vi.fn>;
     reqId?: string;
     context?: GatewayRequestContext;
+    client?: GatewayClient | null;
   },
 ) {
   const respond = options?.respond ?? vi.fn();
@@ -187,7 +188,7 @@ async function invokeAgent(
     respond: respond as never,
     context: options?.context ?? makeContext(),
     req: { type: "req", id: options?.reqId ?? "agent-test-req", method: "agent" },
-    client: null,
+    client: options?.client ?? null,
     isWebchatConnect: () => false,
   });
   return respond;
@@ -299,6 +300,60 @@ describe("gateway agent handler", () => {
     await vi.waitFor(() => expect(mocks.agentCommand).toHaveBeenCalled());
     const callArgs = mocks.agentCommand.mock.calls.at(-1)?.[0] as Record<string, unknown>;
     expect(callArgs.bestEffortDeliver).toBe(false);
+  });
+
+  it("binds senderIsOwner=false for operator.write callers", async () => {
+    primeMainAgentRun();
+
+    await invokeAgent(
+      {
+        message: "scope gate",
+        sessionKey: "agent:main:main",
+        idempotencyKey: "sender-owner-write",
+        inputProvenance: {
+          kind: "internal_system",
+          sourceChannel: "webchat",
+          sourceTool: "client.assertion",
+        },
+      },
+      {
+        reqId: "sender-owner-write-req",
+        client: {
+          connect: { role: "operator", scopes: ["operator.write"] },
+        } as GatewayClient,
+      },
+    );
+
+    await vi.waitFor(() => expect(mocks.agentCommand).toHaveBeenCalled());
+    const callArgs = mocks.agentCommand.mock.calls.at(-1)?.[0] as Record<string, unknown>;
+    expect(callArgs.senderIsOwner).toBe(false);
+  });
+
+  it("binds senderIsOwner=true for operator.admin callers", async () => {
+    primeMainAgentRun();
+
+    await invokeAgent(
+      {
+        message: "scope gate admin",
+        sessionKey: "agent:main:main",
+        idempotencyKey: "sender-owner-admin",
+        inputProvenance: {
+          kind: "external_user",
+          sourceChannel: "webchat",
+          sourceTool: "client.payload",
+        },
+      },
+      {
+        reqId: "sender-owner-admin-req",
+        client: {
+          connect: { role: "operator", scopes: ["operator.admin"] },
+        } as GatewayClient,
+      },
+    );
+
+    await vi.waitFor(() => expect(mocks.agentCommand).toHaveBeenCalled());
+    const callArgs = mocks.agentCommand.mock.calls.at(-1)?.[0] as Record<string, unknown>;
+    expect(callArgs.senderIsOwner).toBe(true);
   });
 
   it("handles missing cliSessionIds gracefully", async () => {
