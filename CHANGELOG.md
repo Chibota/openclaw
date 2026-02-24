@@ -10,6 +10,7 @@ Docs: https://docs.openclaw.ai
 
 ### Changes
 
+- Mattermost/autoThread: add `autoThread` config option to automatically reply inside a thread on inbound channel messages, keeping channels clean. Mirrors Discord's existing `autoThread` behavior. (#22328)
 - Subagents/Sessions: add `agents.defaults.subagents.runTimeoutSeconds` so `sessions_spawn` can inherit a configurable default timeout when the tool call omits `runTimeoutSeconds` (unset remains `0`, meaning no timeout). (#24594) Thanks @mitchmcalister.
 
 ### Fixes
