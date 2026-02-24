@@ -83,7 +83,7 @@ export function readNextcloudTalkWebhookBody(
 export function createNextcloudTalkWebhookServer(opts: NextcloudTalkWebhookServerOptions): {
   server: Server;
   start: () => Promise<void>;
-  stop: () => void;
+  stop: () => Promise<void>;
 } {
   const { port, host, path, secret, onMessage, onError, abortSignal } = opts;
   const maxBodyBytes =
@@ -93,6 +93,8 @@ export function createNextcloudTalkWebhookServer(opts: NextcloudTalkWebhookServe
       ? Math.floor(opts.maxBodyBytes)
       : DEFAULT_WEBHOOK_MAX_BODY_BYTES;
   const readBody = opts.readBody ?? readNextcloudTalkWebhookBody;
+
+  let listening = false;
 
   const server = createServer(async (req: IncomingMessage, res: ServerResponse) => {
     if (req.url === HEALTH_PATH) {
@@ -180,17 +182,61 @@ export function createNextcloudTalkWebhookServer(opts: NextcloudTalkWebhookServe
   });
 
   const start = (): Promise<void> => {
-    return new Promise((resolve) => {
-      server.listen(port, host, () => resolve());
+    if (listening) {
+      return Promise.resolve();
+    }
+
+    return new Promise((resolve, reject) => {
+      const onListening = () => {
+        cleanup();
+        listening = true;
+        resolve();
+      };
+      const onError = (error: Error) => {
+        cleanup();
+        reject(error);
+      };
+      const cleanup = () => {
+        server.off("listening", onListening);
+        server.off("error", onError);
+      };
+
+      server.once("listening", onListening);
+      server.once("error", onError);
+      try {
+        server.listen(port, host);
+      } catch (error) {
+        cleanup();
+        reject(error instanceof Error ? error : new Error(formatError(error)));
+      }
     });
   };
 
-  const stop = () => {
-    server.close();
+  const stop = (): Promise<void> => {
+    if (!server.listening && !listening) {
+      return Promise.resolve();
+    }
+
+    return new Promise((resolve, reject) => {
+      server.close((error) => {
+        listening = false;
+        if (error && (error as NodeJS.ErrnoException).code !== "ERR_SERVER_NOT_RUNNING") {
+          reject(error);
+          return;
+        }
+        resolve();
+      });
+    });
   };
 
   if (abortSignal) {
-    abortSignal.addEventListener("abort", stop, { once: true });
+    abortSignal.addEventListener(
+      "abort",
+      () => {
+        void stop();
+      },
+      { once: true },
+    );
   }
 
   return { server, start, stop };
@@ -207,7 +253,7 @@ export type NextcloudTalkMonitorOptions = {
 
 export async function monitorNextcloudTalkProvider(
   opts: NextcloudTalkMonitorOptions,
-): Promise<{ stop: () => void }> {
+): Promise<{ stop: () => Promise<void> }> {
   const core = getNextcloudTalkRuntime();
   const cfg = opts.config ?? (core.config.loadConfig() as CoreConfig);
   const account = resolveNextcloudTalkAccount({
