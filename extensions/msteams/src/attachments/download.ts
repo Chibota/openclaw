@@ -127,6 +127,7 @@ async function fetchWithAuthFallback(params: {
       const authAttempt = await safeFetch({
         url: params.url,
         allowHosts: params.allowHosts,
+        authorizationAllowHosts: params.authAllowHosts,
         fetchFn,
         requestInit: {
           ...params.requestInit,
@@ -149,6 +150,7 @@ async function fetchWithAuthFallback(params: {
       const redirectedAuthAttempt = await safeFetch({
         url: finalUrl,
         allowHosts: params.allowHosts,
+        authorizationAllowHosts: params.authAllowHosts,
         fetchFn,
         requestInit: {
           ...params.requestInit,
