@@ -168,39 +168,49 @@ export async function checkInboundAccessControl(params: {
         resolvedAccountId: account.accountId,
       };
     }
-    if (dmPolicy !== "open" && !isSamePhone) {
+    if (dmPolicy !== "open") {
       const candidate = params.from;
       const allowed =
         dmHasWildcard ||
         (normalizedAllowFrom.length > 0 && normalizedAllowFrom.includes(candidate));
-      if (!allowed) {
-        if (dmPolicy === "pairing") {
-          if (suppressPairingReply) {
-            logVerbose(`Skipping pairing reply for historical DM from ${candidate}.`);
-          } else {
-            const { code, created } = await upsertChannelPairingRequest({
-              channel: "whatsapp",
-              id: candidate,
-              accountId: account.accountId,
-              meta: { name: (params.pushName ?? "").trim() || undefined },
-            });
-            if (created) {
-              logVerbose(
-                `whatsapp pairing request sender=${candidate} name=${params.pushName ?? "unknown"}`,
-              );
-              try {
-                await params.sock.sendMessage(params.remoteJid, {
-                  text: buildPairingReply({
-                    channel: "whatsapp",
-                    idLine: `Your WhatsApp phone number: ${candidate}`,
-                    code,
-                  }),
-                });
-              } catch (err) {
-                logVerbose(`whatsapp pairing reply failed for ${candidate}: ${String(err)}`);
-              }
+      // Same-phone (owner) not in allowFrom: send pairing reply when policy is pairing, then allow through.
+      if (!allowed && isSamePhone && dmPolicy === "pairing") {
+        if (!suppressPairingReply) {
+          const { code, created } = await upsertChannelPairingRequest({
+            channel: "whatsapp",
+            id: candidate,
+            accountId: account.accountId,
+            meta: { name: (params.pushName ?? "").trim() || undefined },
+          });
+          if (created) {
+            logVerbose(
+              `whatsapp pairing request sender=${candidate} name=${params.pushName ?? "unknown"}`,
+            );
+            try {
+              await params.sock.sendMessage(params.remoteJid, {
+                text: buildPairingReply({
+                  channel: "whatsapp",
+                  idLine: `Your WhatsApp phone number: ${candidate}`,
+                  code,
+                }),
+              });
+            } catch (err) {
+              logVerbose(`whatsapp pairing reply failed for ${candidate}: ${String(err)}`);
             }
           }
+        }
+        return {
+          allowed: true,
+          shouldMarkRead: true,
+          isSelfChat,
+          resolvedAccountId: account.accountId,
+        };
+      }
+      // Non-owner or non-pairing: block if not in allowFrom; never send pairing reply to non-owner.
+      const effectiveAllowed = allowed || isSamePhone;
+      if (!effectiveAllowed) {
+        if (dmPolicy === "pairing") {
+          logVerbose(`Skipping pairing reply for non-owner DM from ${candidate}.`);
         } else {
           logVerbose(`Blocked unauthorized sender ${candidate} (dmPolicy=${dmPolicy})`);
         }
