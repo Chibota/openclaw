@@ -158,7 +158,7 @@ describe("fetchClaudeUsage", () => {
         return makeResponse(500, "should not fetch organizations");
       }
       if (url.endsWith("/api/organizations/org-direct/usage")) {
-        const headers = new Headers(init?.headers as HeadersInit | undefined);
+        const headers = new Headers(init?.headers);
         expect(headers.get("Anthropic-Device-Id") ?? headers.get("anthropic-device-id")).toBe(
           "device-1",
         );
@@ -191,7 +191,8 @@ describe("fetchClaudeUsage", () => {
           {
             env: {
               vars: {
-                CLAUDE_WEB_COOKIE: "sessionKey=sk-ant-config-session; anthropic-device-id=device-cfg",
+                CLAUDE_WEB_COOKIE:
+                  "sessionKey=sk-ant-config-session; anthropic-device-id=device-cfg",
                 CLAUDE_ORGANIZATION_ID: "org-config",
               },
             },

@@ -239,7 +239,10 @@ export async function fetchClaudeUsage(
       typeof message === "string" &&
       message.toLowerCase().includes("user:profile") &&
       message.toLowerCase().includes("scope");
-    if ((res.status === 403 || res.status === 401 || res.status === 400) && missingUserProfileScope) {
+    if (
+      (res.status === 403 || res.status === 401 || res.status === 400) &&
+      missingUserProfileScope
+    ) {
       const sessionKeys = resolveClaudeWebSessionKeys(token);
       for (const sessionKey of sessionKeys) {
         const web = await fetchClaudeWebUsage(

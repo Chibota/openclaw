@@ -1,5 +1,6 @@
 import { html, nothing } from "lit";
 import { formatDurationCompact } from "../../../../src/infra/format-time/format-duration.ts";
+import type { ProviderUsageSummary } from "../usage-types.ts";
 import {
   formatCost,
   formatDayLabel,
@@ -14,7 +15,6 @@ import {
   UsageTotals,
   CostDailyEntry,
 } from "./usageTypes.ts";
-import type { ProviderUsageSummary } from "../usage-types.ts";
 
 function pct(part: number, total: number): number {
   if (total === 0) {
@@ -463,7 +463,7 @@ function renderUsageOverviewQuotaPanel(
       `;
     }
 
-    const sortedWindows = [...windows].sort((a, b) => b.usedPercent - a.usedPercent);
+    const sortedWindows = windows.toSorted((a, b) => b.usedPercent - a.usedPercent);
     return html`
       <div class="quota-provider-row">
         <div class="quota-provider-header">
