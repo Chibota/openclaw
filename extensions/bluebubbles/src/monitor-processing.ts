@@ -501,9 +501,9 @@ export async function processMessage(
 
   const dmPolicy = account.config.dmPolicy ?? "pairing";
   const groupPolicy = account.config.groupPolicy ?? "allowlist";
-  const storeAllowFrom = await core.channel.pairing
-    .readAllowFromStore("bluebubbles")
-    .catch(() => []);
+  const storeAllowFrom = isGroup
+    ? []
+    : await core.channel.pairing.readAllowFromStore("bluebubbles").catch(() => []);
   const { effectiveAllowFrom, effectiveGroupAllowFrom } = resolveEffectiveAllowFromLists({
     allowFrom: account.config.allowFrom,
     groupAllowFrom: account.config.groupAllowFrom,
@@ -1386,9 +1386,9 @@ export async function processReaction(
 
   const dmPolicy = account.config.dmPolicy ?? "pairing";
   const groupPolicy = account.config.groupPolicy ?? "allowlist";
-  const storeAllowFrom = await core.channel.pairing
-    .readAllowFromStore("bluebubbles")
-    .catch(() => []);
+  const storeAllowFrom = reaction.isGroup
+    ? []
+    : await core.channel.pairing.readAllowFromStore("bluebubbles").catch(() => []);
   const { effectiveAllowFrom, effectiveGroupAllowFrom } = resolveEffectiveAllowFromLists({
     allowFrom: account.config.allowFrom,
     groupAllowFrom: account.config.groupAllowFrom,
