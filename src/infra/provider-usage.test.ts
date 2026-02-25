@@ -118,6 +118,7 @@ describe("provider usage formatting", () => {
       ],
     };
     const lines = formatUsageReportLines(summary, { now });
+    expect(lines.join("\n")).toContain("20% used");
     expect(lines.join("\n")).toContain("resets 1m");
   });
 });
