@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import path from "node:path";
 import { expect } from "vitest";
 import type { SpawnResult } from "../process/exec.js";
 import { expectSingleNpmInstallIgnoreScriptsCall } from "./exec-assertions.js";
@@ -40,10 +42,28 @@ export async function expectUnsupportedNpmSpec(
 }
 
 export function mockNpmPackMetadataResult(
-  run: { mockResolvedValue: (value: SpawnResult) => unknown },
+  run: {
+    mockImplementation: (
+      implementation: (
+        argv: string[],
+        opts?: {
+          cwd?: string;
+        },
+      ) => SpawnResult | Promise<SpawnResult>,
+    ) => unknown;
+  },
   metadata: NpmPackMetadata,
 ) {
-  run.mockResolvedValue(createSuccessfulSpawnResult(JSON.stringify([metadata])));
+  run.mockImplementation(async (argv, opts) => {
+    if (argv[0] !== "npm" || argv[1] !== "pack") {
+      throw new Error(`unexpected command: ${argv.join(" ")}`);
+    }
+    const cwd = opts?.cwd ?? "";
+    if (cwd) {
+      fs.writeFileSync(path.join(cwd, metadata.filename), "");
+    }
+    return createSuccessfulSpawnResult(JSON.stringify([metadata]));
+  });
 }
 
 export function expectIntegrityDriftRejected(params: {
