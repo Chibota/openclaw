@@ -126,6 +126,11 @@ vi.mock("../../stream-mode.js", () => ({
     changed: true,
   })),
   buildStatusFinalPreviewText: vi.fn(() => "Status: thinking..."),
+  resolveSlackStreamingConfig: vi.fn(() => ({
+    mode: "partial",
+    nativeStreaming: false,
+    draftMode: "replace",
+  })),
   resolveSlackStreamMode: vi.fn(() => "replace"),
 }));
 
