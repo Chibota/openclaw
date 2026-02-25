@@ -413,7 +413,9 @@ export function resolveDiscordMessageText(
       attachments: message.attachments ?? undefined,
       stickers: resolveDiscordMessageStickers(message),
     }) ||
-    message.embeds?.[0]?.description ||
+    // Security hardening: never ingest embed preview text into agent input.
+    // Embed metadata (titles/descriptions) can come from remote URLs and must
+    // stay untrusted unless explicitly requested via web tools.
     options?.fallbackText?.trim() ||
     "";
   if (!options?.includeForwarded) {
@@ -477,9 +479,9 @@ function resolveDiscordSnapshotMessageText(snapshot: DiscordSnapshotMessage): st
     attachments: snapshot.attachments ?? undefined,
     stickers: resolveDiscordSnapshotStickers(snapshot),
   });
-  const embed = snapshot.embeds?.[0];
-  const embedText = embed?.description?.trim() || embed?.title?.trim() || "";
-  return content || attachmentText || embedText || "";
+  // Security hardening: forwarded snapshots must not pull embed preview text.
+  // Only explicit user-authored content and media placeholders are included.
+  return content || attachmentText || "";
 }
 
 function formatDiscordSnapshotAuthor(
