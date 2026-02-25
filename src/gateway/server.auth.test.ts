@@ -1163,14 +1163,31 @@ describe("gateway server auth/connect", () => {
     });
 
     const bootstrap = await createDevicePairingBootstrapToken();
+    const identityPath = `${process.env.OPENCLAW_STATE_DIR ?? process.cwd()}/identity/bootstrap-${Date.now()}-${Math.random().toString(16).slice(2)}.json`;
+    const firstNonce = await readConnectChallengeNonce(ws);
+    if (!firstNonce) {
+      throw new Error("expected connect challenge nonce");
+    }
+    const firstSignedDevice = await createSignedDevice({
+      token: bootstrap.token,
+      scopes: ["operator.admin"],
+      clientId: TEST_OPERATOR_CLIENT.id,
+      clientMode: TEST_OPERATOR_CLIENT.mode,
+      identityPath,
+      nonce: firstNonce,
+    });
 
-    const first = await connectReq(ws, { token: bootstrap.token });
+    const first = await connectReq(ws, {
+      token: bootstrap.token,
+      device: firstSignedDevice.device,
+    });
     expect(first.ok).toBe(false);
     expect(first.error?.message ?? "").toContain("pairing required");
 
     const pending = await listDevicePairing();
-    expect(pending.pending).toHaveLength(1);
-    const firstPending = pending.pending[0];
+    const firstPending = pending.pending.find(
+      (request) => request.deviceId === firstSignedDevice.identity.deviceId,
+    );
     expect(firstPending?.requestId).toBeDefined();
     if (!firstPending?.requestId) {
       throw new Error("expected pending pairing request");
@@ -1180,12 +1197,42 @@ describe("gateway server auth/connect", () => {
     ws.close();
 
     const ws2 = await openWs(port, { host: "gateway.example" });
-    const second = await connectReq(ws2, { token: bootstrap.token });
+    const secondNonce = await readConnectChallengeNonce(ws2);
+    if (!secondNonce) {
+      throw new Error("expected second connect challenge nonce");
+    }
+    const secondSignedDevice = await createSignedDevice({
+      token: bootstrap.token,
+      scopes: ["operator.admin"],
+      clientId: TEST_OPERATOR_CLIENT.id,
+      clientMode: TEST_OPERATOR_CLIENT.mode,
+      identityPath,
+      nonce: secondNonce,
+    });
+    const second = await connectReq(ws2, {
+      token: bootstrap.token,
+      device: secondSignedDevice.device,
+    });
     expect(second.ok).toBe(true);
     ws2.close();
 
     const ws3 = await openWs(port, { host: "gateway.example" });
-    const third = await connectReq(ws3, { token: bootstrap.token });
+    const thirdNonce = await readConnectChallengeNonce(ws3);
+    if (!thirdNonce) {
+      throw new Error("expected third connect challenge nonce");
+    }
+    const thirdSignedDevice = await createSignedDevice({
+      token: bootstrap.token,
+      scopes: ["operator.admin"],
+      clientId: TEST_OPERATOR_CLIENT.id,
+      clientMode: TEST_OPERATOR_CLIENT.mode,
+      identityPath,
+      nonce: thirdNonce,
+    });
+    const third = await connectReq(ws3, {
+      token: bootstrap.token,
+      device: thirdSignedDevice.device,
+    });
     expect(third.ok).toBe(false);
     expect(third.error?.message ?? "").toContain("gateway token mismatch");
     ws3.close();
