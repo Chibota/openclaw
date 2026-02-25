@@ -28,6 +28,7 @@ import { createTypingCallbacks } from "../../channels/typing.js";
 import { resolveChannelGroupRequireMention } from "../../config/group-policy.js";
 import { readSessionUpdatedAt, resolveStorePath } from "../../config/sessions.js";
 import { danger, logVerbose, shouldLogVerbose } from "../../globals.js";
+import { requestHeartbeatNow } from "../../infra/heartbeat-wake.js";
 import { enqueueSystemEvent } from "../../infra/system-events.js";
 import { mediaKindFromMime } from "../../media/constants.js";
 import { buildPairingReply } from "../../pairing/pairing-messages.js";
@@ -209,6 +210,17 @@ export function createSignalEventHandler(deps: SignalEventHandlerDeps) {
           accountId: deps.accountId,
         });
       },
+      stop: async () => {
+        if (!ctxPayload.To) {
+          return;
+        }
+        await sendTypingSignal(ctxPayload.To, {
+          baseUrl: deps.baseUrl,
+          account: deps.account,
+          accountId: deps.accountId,
+          stop: true,
+        });
+      },
       onStartError: (err) => {
         logTypingFailure({
           log: logVerbose,
@@ -240,18 +252,25 @@ export function createSignalEventHandler(deps: SignalEventHandlerDeps) {
       },
     });
 
-    const { queuedFinal } = await dispatchInboundMessage({
-      ctx: ctxPayload,
-      cfg: deps.cfg,
-      dispatcher,
-      replyOptions: {
-        ...replyOptions,
-        disableBlockStreaming:
-          typeof deps.blockStreaming === "boolean" ? !deps.blockStreaming : undefined,
-        onModelSelected,
-      },
-    });
-    markDispatchIdle();
+    let queuedFinal: boolean | undefined;
+    try {
+      ({ queuedFinal } = await dispatchInboundMessage({
+        ctx: ctxPayload,
+        cfg: deps.cfg,
+        dispatcher,
+        replyOptions: {
+          ...replyOptions,
+          disableBlockStreaming:
+            typeof deps.blockStreaming === "boolean" ? !deps.blockStreaming : undefined,
+          onModelSelected,
+        },
+      }));
+    } finally {
+      markDispatchIdle();
+      // Explicitly stop the typing indicator keepalive loop.
+      // Ensures "typing..." clears even on NO_REPLY, errors, or early returns.
+      typingCallbacks.onCleanup?.();
+    }
     if (!queuedFinal) {
       if (entry.isGroup && historyKey) {
         clearHistoryEntriesIfEnabled({
@@ -387,8 +406,10 @@ export function createSignalEventHandler(deps: SignalEventHandlerDeps) {
         return;
       }
 
-      const groupId = reaction.groupInfo?.groupId ?? undefined;
-      const groupName = reaction.groupInfo?.groupName ?? undefined;
+      // Group context may be in reaction.groupInfo OR dataMessage.groupInfo (signal-cli uses the latter)
+      const groupId = reaction.groupInfo?.groupId ?? dataMessage?.groupInfo?.groupId ?? undefined;
+      const groupName =
+        reaction.groupInfo?.groupName ?? dataMessage?.groupInfo?.groupName ?? undefined;
       const isGroup = Boolean(groupId);
       const senderPeerId = resolveSignalPeerId(sender);
       const route = resolveAgentRoute({
@@ -424,6 +445,14 @@ export function createSignalEventHandler(deps: SignalEventHandlerDeps) {
         .filter(Boolean)
         .join(":");
       enqueueSystemEvent(text, { sessionKey: route.sessionKey, contextKey });
+
+      // Check if we should wake the session for this reaction
+      const reactionWake = deps.reactionWake;
+      const shouldWake =
+        reactionWake === true || (Array.isArray(reactionWake) && reactionWake.includes(emojiLabel));
+      if (shouldWake) {
+        requestHeartbeatNow({ reason: `signal:reaction:${emojiLabel}` });
+      }
       return;
     }
     if (!dataMessage) {
