@@ -404,7 +404,9 @@ export async function monitorMattermostProvider(opts: MonitorMattermostOpts = {}
     const storeAllowFrom = normalizeAllowList(
       dmPolicy === "allowlist"
         ? []
-        : await core.channel.pairing.readAllowFromStore("mattermost").catch(() => []),
+        : await core.channel.pairing
+            .readAllowFromStore("mattermost", undefined, account.accountId)
+            .catch(() => []),
     );
     const effectiveAllowFrom = Array.from(new Set([...configAllowFrom, ...storeAllowFrom]));
     const effectiveGroupAllowFrom = Array.from(
@@ -459,6 +461,7 @@ export async function monitorMattermostProvider(opts: MonitorMattermostOpts = {}
           const { code, created } = await core.channel.pairing.upsertPairingRequest({
             channel: "mattermost",
             id: senderId,
+            accountId: account.accountId,
             meta: { name: senderName },
           });
           logVerboseMessage(`mattermost: pairing request sender=${senderId} created=${created}`);
@@ -895,7 +898,9 @@ export async function monitorMattermostProvider(opts: MonitorMattermostOpts = {}
         const storeAllowFrom = normalizeAllowList(
           dmPolicy === "allowlist"
             ? []
-            : await core.channel.pairing.readAllowFromStore("mattermost").catch(() => []),
+            : await core.channel.pairing
+                .readAllowFromStore("mattermost", undefined, account.accountId)
+                .catch(() => []),
         );
         const effectiveAllowFrom = Array.from(new Set([...configAllowFrom, ...storeAllowFrom]));
         const allowed = isSenderAllowed({
@@ -923,7 +928,9 @@ export async function monitorMattermostProvider(opts: MonitorMattermostOpts = {}
         const storeAllowFrom = normalizeAllowList(
           dmPolicyForStore === "allowlist"
             ? []
-            : await core.channel.pairing.readAllowFromStore("mattermost").catch(() => []),
+            : await core.channel.pairing
+                .readAllowFromStore("mattermost", undefined, account.accountId)
+                .catch(() => []),
         );
         const effectiveGroupAllowFrom = Array.from(
           new Set([
