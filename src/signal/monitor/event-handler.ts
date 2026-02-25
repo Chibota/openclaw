@@ -444,7 +444,7 @@ export function createSignalEventHandler(deps: SignalEventHandlerDeps) {
     const storeAllowFrom =
       deps.dmPolicy === "allowlist"
         ? []
-        : await readChannelAllowFromStore("signal").catch(() => []);
+        : await readChannelAllowFromStore("signal", undefined, deps.accountId).catch(() => []);
     const effectiveDmAllow = [...deps.allowFrom, ...storeAllowFrom];
     const effectiveGroupAllow = [...deps.groupAllowFrom, ...storeAllowFrom];
     const dmAllowed =
@@ -460,6 +460,7 @@ export function createSignalEventHandler(deps: SignalEventHandlerDeps) {
           const { code, created } = await upsertChannelPairingRequest({
             channel: "signal",
             id: senderId,
+            accountId: deps.accountId,
             meta: { name: envelope.sourceName ?? undefined },
           });
           if (created) {
