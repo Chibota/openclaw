@@ -257,7 +257,7 @@ describe("pairing store", () => {
     });
   });
 
-  it("reads sync allowFrom with scoped + legacy dedupe and wildcard filtering", async () => {
+  it("reads sync allowFrom scoped to non-default accounts without legacy fallback", async () => {
     await withTempStateDir(async (stateDir) => {
       await writeAllowFromFixture({
         stateDir,
@@ -275,6 +275,21 @@ describe("pairing store", () => {
       const channelScoped = readChannelAllowFromStoreSync("telegram");
       expect(scoped).toEqual(["1002", "1001"]);
       expect(channelScoped).toEqual(["1001", "1001"]);
+    });
+  });
+
+  it("does not inherit legacy channel-scoped allowFrom for non-default accounts", async () => {
+    await withTempStateDir(async (stateDir) => {
+      await writeAllowFromFixture({ stateDir, channel: "telegram", allowFrom: ["1001"] });
+      await writeAllowFromFixture({
+        stateDir,
+        channel: "telegram",
+        accountId: "yy",
+        allowFrom: ["1002"],
+      });
+
+      const scoped = await readChannelAllowFromStore("telegram", process.env, "yy");
+      expect(scoped).toEqual(["1002"]);
     });
   });
 
