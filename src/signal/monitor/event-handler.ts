@@ -446,7 +446,7 @@ export function createSignalEventHandler(deps: SignalEventHandlerDeps) {
         ? []
         : await readChannelAllowFromStore("signal").catch(() => []);
     const effectiveDmAllow = [...deps.allowFrom, ...storeAllowFrom];
-    const effectiveGroupAllow = [...deps.groupAllowFrom, ...storeAllowFrom];
+    const effectiveGroupAllow = deps.groupAllowFrom;
     const dmAllowed =
       deps.dmPolicy === "open" ? true : isSignalSenderAllowed(sender, effectiveDmAllow);
 
