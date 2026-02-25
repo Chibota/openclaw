@@ -1,6 +1,4 @@
 import fs from "node:fs";
-import { lookupContextTokens } from "../../agents/context.js";
-import { DEFAULT_CONTEXT_TOKENS } from "../../agents/defaults.js";
 import { resolveModelAuthMode } from "../../agents/model-auth.js";
 import { isCliProvider } from "../../agents/model-selection.js";
 import { queueEmbeddedPiMessage } from "../../agents/pi-embedded.js";
@@ -30,6 +28,7 @@ import type { OriginatingChannelType, TemplateContext } from "../templating.js";
 import { resolveResponseUsageMode, type VerboseLevel } from "../thinking.js";
 import type { GetReplyOptions, ReplyPayload } from "../types.js";
 import { runAgentTurnWithFallback } from "./agent-runner-execution.js";
+import { resolveContextTokens } from "./model-selection.js";
 import {
   createShouldEmitToolOutput,
   createShouldEmitToolResult,
@@ -487,11 +486,12 @@ export async function runReplyAgent(params: {
     const cliSessionId = isCliProvider(providerUsed, cfg)
       ? runResult.meta?.agentMeta?.sessionId?.trim()
       : undefined;
-    const contextTokensUsed =
-      agentCfgContextTokens ??
-      lookupContextTokens(modelUsed) ??
-      activeSessionEntry?.contextTokens ??
-      DEFAULT_CONTEXT_TOKENS;
+    const contextTokensUsed = resolveContextTokens({
+      agentCfg: cfg?.agents?.defaults,
+      cfg,
+      provider: providerUsed,
+      model: modelUsed,
+    });
 
     await persistRunSessionUsage({
       storePath,
