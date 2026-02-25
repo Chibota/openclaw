@@ -2,6 +2,9 @@ import Foundation
 import OpenClawDiscovery
 import OpenClawKit
 import OpenClawProtocol
+#if canImport(Darwin)
+import Darwin
+#endif
 
 struct ConnectOptions {
     var url: String?

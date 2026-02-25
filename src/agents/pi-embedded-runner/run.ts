@@ -391,7 +391,9 @@ export async function runEmbeddedPiAgent(
         message?: string;
         error?: unknown;
       }): never => {
-        const fallbackMessage = `No available auth profile for ${provider} (all in cooldown or unavailable).`;
+        const fallbackMessage = params.allInCooldown
+          ? `No available auth profile for ${provider} (all profiles are currently unavailable). Re-run \`openclaw configure\` to verify provider credentials.`
+          : `No available auth profile for ${provider} (all in cooldown or unavailable).`;
         const message =
           params.message?.trim() ||
           (params.error ? describeUnknownError(params.error).trim() : "") ||

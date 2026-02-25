@@ -14,6 +14,8 @@ const {
   resolveGrokModel,
   resolveGrokInlineCitations,
   extractGrokContent,
+  extractGrokCitations,
+  isAbortError,
   resolveKimiApiKey,
   resolveKimiModel,
   resolveKimiBaseUrl,
@@ -267,6 +269,43 @@ describe("web_search grok response parsing", () => {
     } as Parameters<typeof extractGrokContent>[0]);
     expect(result.text).toBe("direct output text");
     expect(result.annotationCitations).toEqual(["https://example.com/direct"]);
+  });
+
+  it("uses top-level citations when present", () => {
+    expect(extractGrokCitations({ citations: ["https://a.example", "https://b.example"] })).toEqual(
+      ["https://a.example", "https://b.example"],
+    );
+  });
+
+  it("extracts citations from output message annotations when top-level citations are absent", () => {
+    expect(
+      extractGrokCitations({
+        output: [
+          {
+            type: "message",
+            content: [
+              {
+                type: "output_text",
+                text: "x",
+                annotations: [
+                  { type: "url_citation", url: "https://a.example" },
+                  { type: "url_citation", url: "https://a.example" },
+                  { type: "url_citation", url: "https://b.example" },
+                ],
+              },
+            ],
+          },
+        ],
+      }),
+    ).toEqual(["https://a.example", "https://b.example"]);
+  });
+});
+
+describe("web_search grok abort detection", () => {
+  it("recognizes AbortError-like values", () => {
+    expect(isAbortError({ name: "AbortError" })).toBe(true);
+    expect(isAbortError(new Error("x"))).toBe(false);
+    expect(isAbortError(null)).toBe(false);
   });
 });
 

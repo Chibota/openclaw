@@ -2,6 +2,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import type { AgentToolResult } from "@mariozechner/pi-agent-core";
 import { createEditTool, createReadTool, createWriteTool } from "@mariozechner/pi-coding-agent";
+import fs from "node:fs/promises";
 import { detectMime } from "../media/mime.js";
 import { sniffMimeFromBase64 } from "../media/sniff-mime-from-base64.js";
 import type { ImageSanitizationLimits } from "./image-sanitization.js";
@@ -678,6 +679,22 @@ export function createOpenClawReadTool(
         normalized ??
         (params && typeof params === "object" ? (params as Record<string, unknown>) : undefined);
       assertRequiredParams(record, CLAUDE_PARAM_GROUPS.read, base.name);
+      const requestedPath = typeof record?.path === "string" ? record.path.trim() : "";
+      if (requestedPath) {
+        const root =
+          typeof (base as { root?: unknown }).root === "string"
+            ? String((base as { root?: unknown }).root)
+            : undefined;
+        const absolutePath =
+          root && !path.isAbsolute(requestedPath) ? path.join(root, requestedPath) : requestedPath;
+        const stat = await fs.stat(absolutePath).catch(() => null);
+        if (stat?.isDirectory()) {
+          throw new Error(
+            `read expected a file path but got a directory: ${requestedPath}. ` +
+              "Use read on a specific file path, or list files first.",
+          );
+        }
+      }
       const result = await executeReadWithAdaptivePaging({
         base,
         toolCallId,

@@ -145,6 +145,17 @@ type GrokSearchResponse = {
   }>;
   output_text?: string; // deprecated field - kept for backwards compatibility
   citations?: string[];
+  output?: Array<{
+    type?: string;
+    content?: Array<{
+      type?: string;
+      text?: string;
+      annotations?: Array<{
+        type?: string;
+        url?: string;
+      }>;
+    }>;
+  }>;
   inline_citations?: Array<{
     start_index: number;
     end_index: number;
@@ -921,15 +932,36 @@ async function runGrokSearch(params: {
   // citations are returned automatically when available — we just parse
   // them from the response without requesting them explicitly (#12910).
 
-  const res = await fetch(XAI_API_ENDPOINT, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${params.apiKey}`,
-    },
-    body: JSON.stringify(body),
-    signal: withTimeout(undefined, params.timeoutSeconds * 1000),
-  });
+  const callXai = async (timeoutSeconds: number) =>
+    fetch(XAI_API_ENDPOINT, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${params.apiKey}`,
+      },
+      body: JSON.stringify(body),
+      signal: withTimeout(undefined, timeoutSeconds * 1000),
+    });
+
+  let res: Response;
+  try {
+    res = await callXai(params.timeoutSeconds);
+  } catch (error) {
+    if (!isAbortError(error)) {
+      throw error;
+    }
+    const retryTimeoutSeconds = Math.min(Math.max(params.timeoutSeconds + 15, 45), 90);
+    try {
+      res = await callXai(retryTimeoutSeconds);
+    } catch (retryError) {
+      if (isAbortError(retryError)) {
+        if (retryError instanceof Error) {
+          retryError.message = `xAI web_search timed out after ${params.timeoutSeconds}s (retried ${retryTimeoutSeconds}s). Increase tools.web.search.timeoutSeconds or use a faster Grok model. Original error: ${retryError.message}`;
+        }
+      }
+      throw retryError;
+    }
+  }
 
   if (!res.ok) {
     return throwWebSearchApiError(res, "xAI");
@@ -943,6 +975,34 @@ async function runGrokSearch(params: {
   const inlineCitations = data.inline_citations;
 
   return { content, citations, inlineCitations };
+}
+
+function isAbortError(error: unknown): boolean {
+  if (!error || typeof error !== "object") {
+    return false;
+  }
+  const maybeNamed = error as { name?: unknown };
+  return maybeNamed.name === "AbortError";
+}
+
+function extractGrokCitations(data: GrokSearchResponse): string[] {
+  if (Array.isArray(data.citations) && data.citations.length > 0) {
+    return data.citations;
+  }
+  const urls = new Set<string>();
+  for (const item of data.output ?? []) {
+    if (item.type !== "message") {
+      continue;
+    }
+    for (const content of item.content ?? []) {
+      for (const annotation of content.annotations ?? []) {
+        if (annotation.type === "url_citation" && typeof annotation.url === "string") {
+          urls.add(annotation.url);
+        }
+      }
+    }
+  }
+  return [...urls];
 }
 
 function extractKimiMessageText(message: KimiMessage | undefined): string | undefined {
@@ -1430,6 +1490,8 @@ export const __testing = {
   resolveGrokModel,
   resolveGrokInlineCitations,
   extractGrokContent,
+  extractGrokCitations,
+  isAbortError,
   resolveKimiApiKey,
   resolveKimiModel,
   resolveKimiBaseUrl,

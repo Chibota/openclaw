@@ -22,6 +22,16 @@ final class DevicePairingApprovalPrompter {
     private var alertHostWindow: NSWindow?
     private var resolvedByRequestId: Set<String> = []
 
+    private final class AlertHostWindow: NSWindow {
+        override var canBecomeKey: Bool {
+            true
+        }
+
+        override var canBecomeMain: Bool {
+            true
+        }
+    }
+
     private struct PairingList: Codable {
         let pending: [PendingRequest]
         let paired: [PairedDevice]?

@@ -38,6 +38,16 @@ final class NodePairingApprovalPrompter {
     private var remoteResolutionsByRequestId: [String: PairingResolution] = [:]
     private var autoApproveAttempts: Set<String> = []
 
+    private final class AlertHostWindow: NSWindow {
+        override var canBecomeKey: Bool {
+            true
+        }
+
+        override var canBecomeMain: Bool {
+            true
+        }
+    }
+
     private struct PairingList: Codable {
         let pending: [PendingRequest]
         let paired: [PairedNode]?
