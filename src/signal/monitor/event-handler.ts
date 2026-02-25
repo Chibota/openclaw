@@ -252,18 +252,25 @@ export function createSignalEventHandler(deps: SignalEventHandlerDeps) {
       },
     });
 
-    const { queuedFinal } = await dispatchInboundMessage({
-      ctx: ctxPayload,
-      cfg: deps.cfg,
-      dispatcher,
-      replyOptions: {
-        ...replyOptions,
-        disableBlockStreaming:
-          typeof deps.blockStreaming === "boolean" ? !deps.blockStreaming : undefined,
-        onModelSelected,
-      },
-    });
-    markDispatchIdle();
+    let queuedFinal: boolean | undefined;
+    try {
+      ({ queuedFinal } = await dispatchInboundMessage({
+        ctx: ctxPayload,
+        cfg: deps.cfg,
+        dispatcher,
+        replyOptions: {
+          ...replyOptions,
+          disableBlockStreaming:
+            typeof deps.blockStreaming === "boolean" ? !deps.blockStreaming : undefined,
+          onModelSelected,
+        },
+      }));
+    } finally {
+      markDispatchIdle();
+      // Explicitly stop the typing indicator keepalive loop.
+      // Ensures "typing..." clears even on NO_REPLY, errors, or early returns.
+      typingCallbacks.onCleanup?.();
+    }
     if (!queuedFinal) {
       if (entry.isGroup && historyKey) {
         clearHistoryEntriesIfEnabled({
