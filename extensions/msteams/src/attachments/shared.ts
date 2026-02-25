@@ -356,6 +356,11 @@ export async function safeFetch(params: {
 }): Promise<Response> {
   const fetchFn = params.fetchFn ?? fetch;
   const resolveFn = params.resolveFn;
+  const hasDispatcher = Boolean(
+    params.requestInit &&
+    typeof params.requestInit === "object" &&
+    "dispatcher" in (params.requestInit as Record<string, unknown>),
+  );
   let currentUrl = params.url;
 
   // Validate the initial URL's resolved IP
@@ -391,6 +396,13 @@ export async function safeFetch(params: {
     // Validate redirect target against hostname allowlist
     if (!isUrlAllowed(redirectUrl, params.allowHosts)) {
       throw new Error(`Media redirect target blocked by allowlist: ${redirectUrl}`);
+    }
+
+    // When a pinned dispatcher is already injected by an upstream guard
+    // (for example fetchWithSsrFGuard), let that guard own redirect handling
+    // after this allowlist validation step.
+    if (hasDispatcher) {
+      return res;
     }
 
     // Validate redirect target's resolved IP
