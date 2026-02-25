@@ -383,15 +383,19 @@ function renderUsageOverviewQuotaPanel(
   const rows = [
     { label: "GPT", aliases: ["openai-codex", "codex", "chatgpt", "gpt"] },
     { label: "Claude", aliases: ["anthropic", "claude"] },
-    { label: "Kimi", aliases: ["zai", "z.ai", "moonshot", "kimi"] },
+    { label: "Kimi", aliases: ["moonshot", "kimi"] },
+    { label: "z.ai", aliases: ["zai", "z.ai"] },
   ] as const;
+
+  const normalizeQuotaKey = (value: string): string => value.trim().toLowerCase();
 
   const resolveRow = (aliases: readonly string[]) => {
     const snapshots = providerUsage?.providers ?? [];
+    const normalizedAliases = new Set(aliases.map(normalizeQuotaKey));
     return snapshots.find((entry) => {
-      const provider = entry.provider.toLowerCase();
-      const name = entry.displayName.toLowerCase();
-      return aliases.some((alias) => provider.includes(alias) || name.includes(alias));
+      const provider = normalizeQuotaKey(entry.provider);
+      const name = normalizeQuotaKey(entry.displayName);
+      return normalizedAliases.has(provider) || normalizedAliases.has(name);
     });
   };
 
