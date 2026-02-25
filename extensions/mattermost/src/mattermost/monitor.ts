@@ -149,6 +149,26 @@ function normalizeAllowList(entries: Array<string | number>): string[] {
   return Array.from(new Set(normalized));
 }
 
+function resolveMattermostEffectiveAllowlists(params: {
+  configAllowFrom: string[];
+  configGroupAllowFrom: string[];
+  storeAllowFrom: string[];
+}): {
+  effectiveAllowFrom: string[];
+  effectiveGroupAllowFrom: string[];
+} {
+  const effectiveAllowFrom = Array.from(
+    new Set([...params.configAllowFrom, ...params.storeAllowFrom]),
+  );
+  // Pairing-store entries come from DM approvals and must not widen group authorization.
+  const effectiveGroupAllowFrom = Array.from(
+    new Set(
+      params.configGroupAllowFrom.length > 0 ? params.configGroupAllowFrom : params.configAllowFrom,
+    ),
+  );
+  return { effectiveAllowFrom, effectiveGroupAllowFrom };
+}
+
 function isSenderAllowed(params: {
   senderId: string;
   senderName?: string;
@@ -406,13 +426,11 @@ export async function monitorMattermostProvider(opts: MonitorMattermostOpts = {}
         ? []
         : await core.channel.pairing.readAllowFromStore("mattermost").catch(() => []),
     );
-    const effectiveAllowFrom = Array.from(new Set([...configAllowFrom, ...storeAllowFrom]));
-    const effectiveGroupAllowFrom = Array.from(
-      new Set([
-        ...(configGroupAllowFrom.length > 0 ? configGroupAllowFrom : configAllowFrom),
-        ...storeAllowFrom,
-      ]),
-    );
+    const { effectiveAllowFrom, effectiveGroupAllowFrom } = resolveMattermostEffectiveAllowlists({
+      configAllowFrom,
+      configGroupAllowFrom,
+      storeAllowFrom,
+    });
     const allowTextCommands = core.channel.commands.shouldHandleTextCommands({
       cfg,
       surface: "mattermost",
@@ -925,12 +943,11 @@ export async function monitorMattermostProvider(opts: MonitorMattermostOpts = {}
             ? []
             : await core.channel.pairing.readAllowFromStore("mattermost").catch(() => []),
         );
-        const effectiveGroupAllowFrom = Array.from(
-          new Set([
-            ...(configGroupAllowFrom.length > 0 ? configGroupAllowFrom : configAllowFrom),
-            ...storeAllowFrom,
-          ]),
-        );
+        const { effectiveGroupAllowFrom } = resolveMattermostEffectiveAllowlists({
+          configAllowFrom,
+          configGroupAllowFrom,
+          storeAllowFrom,
+        });
         // Drop when allowlist is empty (same as normal message handler)
         const allowed =
           effectiveGroupAllowFrom.length > 0 &&
@@ -1059,3 +1076,7 @@ export async function monitorMattermostProvider(opts: MonitorMattermostOpts = {}
     },
   });
 }
+
+export const __testing = {
+  resolveMattermostEffectiveAllowlists,
+};
