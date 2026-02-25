@@ -216,7 +216,9 @@ export function createMatrixRoomMessageHandler(params: MatrixMonitorHandlerParam
       const storeAllowFrom =
         dmPolicy === "allowlist"
           ? []
-          : await core.channel.pairing.readAllowFromStore("matrix").catch(() => []);
+          : await core.channel.pairing
+              .readAllowFromStore("matrix", undefined, accountId ?? undefined)
+              .catch(() => []);
       const effectiveAllowFrom = normalizeMatrixAllowList([...allowFrom, ...storeAllowFrom]);
       const groupAllowFrom = cfg.channels?.matrix?.groupAllowFrom ?? [];
       const effectiveGroupAllowFrom = normalizeMatrixAllowList(groupAllowFrom);
@@ -237,6 +239,7 @@ export function createMatrixRoomMessageHandler(params: MatrixMonitorHandlerParam
               const { code, created } = await core.channel.pairing.upsertPairingRequest({
                 channel: "matrix",
                 id: senderId,
+                accountId: accountId ?? undefined,
                 meta: { name: senderName },
               });
               if (created) {
