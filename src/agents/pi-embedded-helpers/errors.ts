@@ -648,6 +648,8 @@ const ERROR_PATTERNS = {
     "credit balance",
     "plans & billing",
     "insufficient balance",
+    "insufficient_quota",
+    "insufficient quota",
   ],
   auth: [
     /invalid[_ ]?api[_ ]?key/,
