@@ -78,6 +78,7 @@ const OPEN_DM_POLICY_ALLOW_FROM_RE =
 
 const CONFIG_AUDIT_LOG_FILENAME = "config-audit.jsonl";
 const loggedInvalidConfigs = new Set<string>();
+const lastLoggedWarnings = new Map<string, string>();
 
 type ConfigWriteAuditResult = "rename" | "copy-fallback" | "failed";
 
@@ -681,6 +682,7 @@ export function createConfigIO(overrides: ConfigIoDeps = {}) {
             timeoutMs: resolveShellEnvFallbackTimeoutMs(deps.env),
           });
         }
+        lastLoggedWarnings.delete(configPath);
         return {};
       }
       const raw = deps.fs.readFileSync(configPath, "utf-8");
@@ -691,6 +693,7 @@ export function createConfigIO(overrides: ConfigIoDeps = {}) {
       );
       warnOnConfigMiskeys(resolvedConfig, deps.logger);
       if (typeof resolvedConfig !== "object" || resolvedConfig === null) {
+        lastLoggedWarnings.delete(configPath);
         return {};
       }
       const preValidationDuplicates = findDuplicateAgentDirs(resolvedConfig as OpenClawConfig, {
@@ -718,7 +721,13 @@ export function createConfigIO(overrides: ConfigIoDeps = {}) {
         const details = validated.warnings
           .map((iss) => `- ${iss.path || "<root>"}: ${iss.message}`)
           .join("\n");
-        deps.logger.warn(`Config warnings:\\n${details}`);
+        const warningKey = `${configPath}:${details}`;
+        if (warningKey !== lastLoggedWarnings.get(configPath)) {
+          lastLoggedWarnings.set(configPath, warningKey);
+          deps.logger.warn(`Config warnings:\\n${details}`);
+        }
+      } else {
+        lastLoggedWarnings.delete(configPath);
       }
       warnIfConfigFromFuture(validated.config, deps.logger);
       const cfg = applyTalkConfigNormalization(
@@ -793,6 +802,7 @@ export function createConfigIO(overrides: ConfigIoDeps = {}) {
 
       return applyConfigOverrides(cfgWithOwnerDisplaySecret);
     } catch (err) {
+      lastLoggedWarnings.delete(configPath);
       if (err instanceof DuplicateAgentDirError) {
         deps.logger.error(err.message);
         throw err;
@@ -1057,7 +1067,13 @@ export function createConfigIO(overrides: ConfigIoDeps = {}) {
       const details = validated.warnings
         .map((warning) => `- ${warning.path}: ${warning.message}`)
         .join("\n");
-      deps.logger.warn(`Config warnings:\n${details}`);
+      const warningKey = `${configPath}:${details}`;
+      if (warningKey !== lastLoggedWarnings.get(configPath)) {
+        lastLoggedWarnings.set(configPath, warningKey);
+        deps.logger.warn(`Config warnings:\n${details}`);
+      }
+    } else {
+      lastLoggedWarnings.delete(configPath);
     }
 
     // Restore ${VAR} env var references that were resolved during config loading.
