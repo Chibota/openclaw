@@ -81,6 +81,22 @@ describe("fs-safe", () => {
     ).rejects.toMatchObject({ code: "invalid-path" });
   });
 
+  it.runIf(process.platform !== "win32")("blocks hardlink escapes under root", async () => {
+    const root = await tempDirs.make("openclaw-fs-safe-root-");
+    const outside = await tempDirs.make("openclaw-fs-safe-outside-");
+    const target = path.join(outside, "outside.txt");
+    const link = path.join(root, "hardlink.txt");
+    await fs.writeFile(target, "outside");
+    await fs.link(target, link);
+
+    await expect(
+      openFileWithinRoot({
+        rootDir: root,
+        relativePath: "hardlink.txt",
+      }),
+    ).rejects.toMatchObject({ code: "invalid-path" });
+  });
+
   it("returns not-found for missing files", async () => {
     const dir = await tempDirs.make("openclaw-fs-safe-");
     const missing = path.join(dir, "missing.txt");
