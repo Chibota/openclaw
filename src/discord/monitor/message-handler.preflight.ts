@@ -180,7 +180,11 @@ export async function preflightDiscordMessage(
     }
     if (dmPolicy !== "open") {
       const storeAllowFrom =
-        dmPolicy === "allowlist" ? [] : await readChannelAllowFromStore("discord").catch(() => []);
+        dmPolicy === "allowlist"
+          ? []
+          : await readChannelAllowFromStore("discord", process.env, params.accountId).catch(
+              () => [],
+            );
       const effectiveAllowFrom = [...(params.allowFrom ?? []), ...storeAllowFrom];
       const allowList = normalizeDiscordAllowList(effectiveAllowFrom, ["discord:", "user:", "pk:"]);
       const allowMatch = allowList
@@ -202,6 +206,7 @@ export async function preflightDiscordMessage(
           const { code, created } = await upsertChannelPairingRequest({
             channel: "discord",
             id: author.id,
+            accountId: params.accountId,
             meta: {
               tag: formatDiscordUserTag(author),
               name: author.username ?? undefined,
