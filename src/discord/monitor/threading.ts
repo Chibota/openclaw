@@ -184,7 +184,8 @@ export async function resolveDiscordThreadStarter(params: {
     if (!starter) {
       return null;
     }
-    const text = starter.content?.trim() ?? starter.embeds?.[0]?.description?.trim() ?? "";
+    // Security hardening: never treat embed preview metadata as trusted input.
+    const text = starter.content?.trim() ?? "";
     if (!text) {
       return null;
     }
