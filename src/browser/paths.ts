@@ -1,6 +1,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { SafeOpenError, openFileWithinRoot } from "../infra/fs-safe.js";
+import { isNotFoundPathError, isPathInside } from "../infra/path-guards.js";
 import { resolvePreferredOpenClawTmpDir } from "../infra/tmp-openclaw-dir.js";
 
 export const DEFAULT_BROWSER_TMP_DIR = resolvePreferredOpenClawTmpDir();
@@ -28,6 +29,77 @@ export function resolvePathWithinRoot(params: {
     return { ok: false, error: `Invalid path: must stay within ${params.scopeLabel}` };
   }
   return { ok: true, path: resolved };
+}
+
+async function resolveExistingAncestorRealPath(targetPath: string): Promise<string | null> {
+  let current = path.resolve(targetPath);
+  while (true) {
+    try {
+      return await fs.realpath(current);
+    } catch (err) {
+      if (!isNotFoundPathError(err)) {
+        throw err;
+      }
+    }
+    const parent = path.dirname(current);
+    if (parent === current) {
+      return null;
+    }
+    current = parent;
+  }
+}
+
+export async function resolveWritablePathWithinRoot(params: {
+  rootDir: string;
+  requestedPath: string;
+  scopeLabel: string;
+  defaultFileName?: string;
+}): Promise<{ ok: true; path: string } | { ok: false; error: string }> {
+  const lexicalPathResult = resolvePathWithinRoot(params);
+  if (!lexicalPathResult.ok) {
+    return lexicalPathResult;
+  }
+
+  const rootDir = path.resolve(params.rootDir);
+  const resolvedPath = lexicalPathResult.path;
+  let rootRealPath: string;
+  try {
+    rootRealPath = await fs.realpath(rootDir);
+  } catch (err) {
+    if (isNotFoundPathError(err)) {
+      // Preserve historical behavior when the caller has not created the root yet.
+      return lexicalPathResult;
+    }
+    throw err;
+  }
+
+  const anchorRealPath = await resolveExistingAncestorRealPath(resolvedPath);
+  if (anchorRealPath && !isPathInside(rootRealPath, anchorRealPath)) {
+    return { ok: false, error: `Invalid path: must stay within ${params.scopeLabel}` };
+  }
+
+  try {
+    const [targetLstat, targetStat] = await Promise.all([
+      fs.lstat(resolvedPath),
+      fs.stat(resolvedPath),
+    ]);
+    if (targetLstat.isSymbolicLink()) {
+      return { ok: false, error: `Invalid path: must stay within ${params.scopeLabel}` };
+    }
+    if (targetStat.nlink > 1) {
+      return { ok: false, error: `Invalid path: must stay within ${params.scopeLabel}` };
+    }
+    const targetRealPath = await fs.realpath(resolvedPath);
+    if (!isPathInside(rootRealPath, targetRealPath)) {
+      return { ok: false, error: `Invalid path: must stay within ${params.scopeLabel}` };
+    }
+  } catch (err) {
+    if (!isNotFoundPathError(err)) {
+      throw err;
+    }
+  }
+
+  return lexicalPathResult;
 }
 
 export function resolvePathsWithinRoot(params: {
