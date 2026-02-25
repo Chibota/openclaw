@@ -563,6 +563,7 @@ export function createGatewayHttpServer(opts: {
         if (
           handleControlUiAvatarRequest(req, res, {
             basePath: controlUiBasePath,
+            config: configSnapshot,
             resolveAvatar: (agentId) => resolveAgentAvatar(configSnapshot, agentId),
           })
         ) {
