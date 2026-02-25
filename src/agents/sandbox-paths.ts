@@ -62,11 +62,17 @@ export async function assertSandboxPath(params: {
   cwd: string;
   root: string;
   allowFinalSymlink?: boolean;
+  allowFinalHardlink?: boolean;
 }) {
   const resolved = resolveSandboxPath(params);
   await assertNoSymlinkEscape(resolved.relative, path.resolve(params.root), {
     allowFinalSymlink: params.allowFinalSymlink,
   });
+  if (!params.allowFinalHardlink) {
+    await assertNoHardlinkedFinalPath(resolved.resolved, path.resolve(params.root), {
+      rootLabel: "sandbox root",
+    });
+  }
   return resolved;
 }
 
@@ -195,10 +201,14 @@ async function assertNoTmpAliasEscape(params: {
   tmpRoot: string;
 }): Promise<void> {
   await assertNoSymlinkEscape(path.relative(params.tmpRoot, params.filePath), params.tmpRoot);
-  await assertNoHardlinkedFinalPath(params.filePath, params.tmpRoot);
+  await assertNoHardlinkedFinalPath(params.filePath, params.tmpRoot, { rootLabel: "tmp root" });
 }
 
-async function assertNoHardlinkedFinalPath(filePath: string, tmpRoot: string): Promise<void> {
+async function assertNoHardlinkedFinalPath(
+  filePath: string,
+  root: string,
+  options: { rootLabel: string },
+): Promise<void> {
   let stat: Awaited<ReturnType<typeof fs.stat>>;
   try {
     stat = await fs.stat(filePath);
@@ -213,7 +223,7 @@ async function assertNoHardlinkedFinalPath(filePath: string, tmpRoot: string): P
   }
   if (stat.nlink > 1) {
     throw new Error(
-      `Hardlinked tmp media path is not allowed under tmp root (${shortPath(tmpRoot)}): ${shortPath(filePath)}`,
+      `Hardlinked media path is not allowed under ${options.rootLabel} (${shortPath(root)}): ${shortPath(filePath)}`,
     );
   }
 }
