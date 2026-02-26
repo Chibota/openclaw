@@ -1077,7 +1077,8 @@
                   "providers/glm",
                   "providers/zai",
                   "providers/synthetic",
-                  "providers/qianfan"
+                  "providers/qianfan",
+                  "providers/clawpane"
                 ]
               }
             ]
