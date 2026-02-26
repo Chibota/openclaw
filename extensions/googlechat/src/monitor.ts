@@ -412,6 +412,7 @@ async function processMessageWithPipeline(params: {
   const senderName = sender?.displayName ?? "";
   const senderEmail = sender?.email ?? undefined;
   const allowNameMatching = isDangerousNameMatchingEnabled(account.config);
+  const accountId = account.accountId?.trim() || undefined;
 
   const allowBots = account.config.allowBots === true;
   if (!allowBots) {
@@ -506,7 +507,9 @@ async function processMessageWithPipeline(params: {
   const shouldComputeAuth = core.channel.commands.shouldComputeCommandAuthorized(rawBody, config);
   const storeAllowFrom =
     !isGroup && dmPolicy !== "allowlist" && (dmPolicy !== "open" || shouldComputeAuth)
-      ? await core.channel.pairing.readAllowFromStore("googlechat").catch(() => [])
+      ? await core.channel.pairing
+          .readAllowFromStore("googlechat", undefined, accountId)
+          .catch(() => [])
       : [];
   const effectiveAllowFrom = [...configAllowFrom, ...storeAllowFrom];
   warnDeprecatedUsersEmailEntries(core, runtime, effectiveAllowFrom);
@@ -566,6 +569,7 @@ async function processMessageWithPipeline(params: {
           const { code, created } = await core.channel.pairing.upsertPairingRequest({
             channel: "googlechat",
             id: senderId,
+            accountId,
             meta: { name: senderName || undefined, email: senderEmail },
           });
           if (created) {
