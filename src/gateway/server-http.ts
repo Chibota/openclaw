@@ -1,3 +1,4 @@
+import { installOpenAiRateLimitShaper } from "../infra/net/rate-limit-shaping.js";
 import {
   createServer as createHttpServer,
   type Server as HttpServer,
@@ -61,6 +62,8 @@ import { handleOpenResponsesHttpRequest } from "./openresponses-http.js";
 import { GATEWAY_CLIENT_MODES, normalizeGatewayClientMode } from "./protocol/client-info.js";
 import type { GatewayWsClient } from "./server/ws-types.js";
 import { handleToolsInvokeHttpRequest } from "./tools-invoke-http.js";
+
+installOpenAiRateLimitShaper();
 
 type SubsystemLogger = ReturnType<typeof createSubsystemLogger>;
 
