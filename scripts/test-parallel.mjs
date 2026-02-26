@@ -60,6 +60,8 @@ const unitIsolatedFilesRaw = [
   "src/agents/openclaw-tools.subagents.sessions-spawn.lifecycle.test.ts",
   "src/agents/bash-tools.exec.background-abort.test.ts",
   "src/agents/subagent-announce.format.test.ts",
+  // Internal hook race/dedupe suite relies on module-level mocks and async completion watchers.
+  "src/agents/subagent-registry.internal-hook.test.ts",
   "src/infra/archive.test.ts",
   "src/cli/daemon-cli.coverage.test.ts",
   // Model normalization test imports config/model discovery stack; keep off unit-fast critical path.

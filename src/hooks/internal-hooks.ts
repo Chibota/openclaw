@@ -10,7 +10,13 @@ import type { CliDeps } from "../cli/deps.js";
 import type { OpenClawConfig } from "../config/config.js";
 import { createSubsystemLogger } from "../logging/subsystem.js";
 
-export type InternalHookEventType = "command" | "session" | "agent" | "gateway" | "message";
+export type InternalHookEventType =
+  | "command"
+  | "session"
+  | "agent"
+  | "gateway"
+  | "message"
+  | "subagent";
 
 export type AgentBootstrapHookContext = {
   workspaceDir: string;
@@ -91,6 +97,30 @@ export type MessageSentHookEvent = InternalHookEvent & {
   type: "message";
   action: "sent";
   context: MessageSentHookContext;
+};
+
+export type SubagentHookAction = "complete" | "error" | "timeout" | "killed";
+
+export type SubagentHookContext = {
+  childSessionKey: string;
+  requesterSessionKey: string;
+  runId: string;
+  label?: string;
+  task: string;
+  outcome: {
+    status: "ok" | "error" | "timeout";
+    error?: string;
+  };
+  reason: string;
+  startedAt?: number;
+  endedAt?: number;
+  runtimeMs?: number;
+};
+
+export type SubagentHookEvent = InternalHookEvent & {
+  type: "subagent";
+  action: SubagentHookAction;
+  context: SubagentHookContext;
 };
 
 export interface InternalHookEvent {
