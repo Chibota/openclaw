@@ -75,7 +75,7 @@ describe("nextcloud-talk inbound authz", () => {
       } as unknown as RuntimeEnv,
     });
 
-    expect(readAllowFromStore).toHaveBeenCalledWith("nextcloud-talk");
+    expect(readAllowFromStore).toHaveBeenCalledWith("nextcloud-talk", undefined, "default");
     expect(buildMentionRegexes).not.toHaveBeenCalled();
   });
 });

@@ -73,6 +73,7 @@ export async function handleNextcloudTalkInbound(params: {
   const senderName = message.senderName;
   const roomToken = message.roomToken;
   const roomName = message.roomName;
+  const accountId = account.accountId?.trim() || undefined;
 
   statusSink?.({ lastInboundAt: message.timestamp });
 
@@ -99,7 +100,9 @@ export async function handleNextcloudTalkInbound(params: {
   const storeAllowFrom =
     dmPolicy === "allowlist"
       ? []
-      : await core.channel.pairing.readAllowFromStore(CHANNEL_ID).catch(() => []);
+      : await core.channel.pairing
+          .readAllowFromStore(CHANNEL_ID, undefined, accountId)
+          .catch(() => []);
   const storeAllowList = normalizeNextcloudTalkAllowlist(storeAllowFrom);
 
   const roomMatch = resolveNextcloudTalkRoomMatch({
@@ -174,6 +177,7 @@ export async function handleNextcloudTalkInbound(params: {
           const { code, created } = await core.channel.pairing.upsertPairingRequest({
             channel: CHANNEL_ID,
             id: senderId,
+            accountId,
             meta: { name: senderName || undefined },
           });
           if (created) {
