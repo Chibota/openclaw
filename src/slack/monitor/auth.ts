@@ -10,7 +10,9 @@ import { normalizeSlackChannelType, type SlackMonitorContext } from "./context.j
 
 export async function resolveSlackEffectiveAllowFrom(ctx: SlackMonitorContext) {
   const storeAllowFrom =
-    ctx.dmPolicy === "allowlist" ? [] : await readChannelAllowFromStore("slack").catch(() => []);
+    ctx.dmPolicy === "allowlist"
+      ? []
+      : await readChannelAllowFromStore("slack", undefined, ctx.accountId).catch(() => []);
   const allowFrom = normalizeAllowList([...ctx.allowFrom, ...storeAllowFrom]);
   const allowFromLower = normalizeAllowListLower(allowFrom);
   return { allowFrom, allowFromLower };
