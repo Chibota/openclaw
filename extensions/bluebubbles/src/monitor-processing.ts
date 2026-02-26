@@ -501,7 +501,7 @@ export async function processMessage(
   const dmPolicy = account.config.dmPolicy ?? "pairing";
   const groupPolicy = account.config.groupPolicy ?? "allowlist";
   const storeAllowFrom = await core.channel.pairing
-    .readAllowFromStore("bluebubbles")
+    .readAllowFromStore("bluebubbles", undefined, account.accountId)
     .catch(() => []);
   const accessDecision = resolveDmGroupAccessWithLists({
     isGroup,
@@ -585,6 +585,7 @@ export async function processMessage(
       const { code, created } = await core.channel.pairing.upsertPairingRequest({
         channel: "bluebubbles",
         id: message.senderId,
+        accountId: account.accountId,
         meta: { name: message.senderName },
       });
       runtime.log?.(`[bluebubbles] pairing request sender=${message.senderId} created=${created}`);
@@ -1383,7 +1384,7 @@ export async function processReaction(
   const dmPolicy = account.config.dmPolicy ?? "pairing";
   const groupPolicy = account.config.groupPolicy ?? "allowlist";
   const storeAllowFrom = await core.channel.pairing
-    .readAllowFromStore("bluebubbles")
+    .readAllowFromStore("bluebubbles", undefined, account.accountId)
     .catch(() => []);
   const accessDecision = resolveDmGroupAccessWithLists({
     isGroup: reaction.isGroup,
