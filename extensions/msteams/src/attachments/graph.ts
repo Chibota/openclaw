@@ -285,6 +285,7 @@ export async function downloadMSTeamsGraphMedia(params: {
               return await safeFetch({
                 url: requestUrl,
                 allowHosts,
+                authorizationAllowHosts: params.authAllowHosts,
                 fetchFn,
                 requestInit: {
                   ...init,
