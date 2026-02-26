@@ -316,12 +316,17 @@ function resolvePackageEntrySource(params: {
   packageDir: string;
   entryPath: string;
   sourceLabel: string;
+  origin?: PluginOrigin;
   diagnostics: PluginDiagnostic[];
 }): string | null {
   const source = path.resolve(params.packageDir, params.entryPath);
+  // Bundled extensions are trusted — don't require realpath resolution
+  // which fails when .ts source files referenced in package.json don't
+  // exist in the published npm package.
+  const requireRealpath = params.origin !== "bundled";
   if (
     !isPathInsideWithRealpath(params.packageDir, source, {
-      requireRealpath: true,
+      requireRealpath,
     })
   ) {
     params.diagnostics.push({
@@ -392,6 +397,7 @@ function discoverInDirectory(params: {
           packageDir: fullPath,
           entryPath: extPath,
           sourceLabel: fullPath,
+          origin: params.origin,
           diagnostics: params.diagnostics,
         });
         if (!resolved) {
@@ -493,6 +499,7 @@ function discoverFromPath(params: {
           packageDir: resolved,
           entryPath: extPath,
           sourceLabel: resolved,
+          origin: params.origin,
           diagnostics: params.diagnostics,
         });
         if (!source) {
