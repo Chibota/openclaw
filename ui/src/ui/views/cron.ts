@@ -1,5 +1,6 @@
 import { html, nothing } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
+import { t } from "../../i18n/index.ts";
 import type { CronFieldErrors, CronFieldKey } from "../controllers/cron.ts";
 import { formatRelativeTimestamp, formatMs } from "../format.ts";
 import { pathForTab } from "../navigation.ts";
@@ -81,17 +82,17 @@ export type CronProps = {
   }) => void | Promise<void>;
 };
 
-const RUN_STATUS_OPTIONS: Array<{ value: CronRunsStatusValue; label: string }> = [
-  { value: "ok", label: "OK" },
-  { value: "error", label: "Error" },
-  { value: "skipped", label: "Skipped" },
+const getRunStatusOptions = (): Array<{ value: CronRunsStatusValue; label: string }> => [
+  { value: "ok", label: t("cron.status.ok") },
+  { value: "error", label: t("cron.status.error") },
+  { value: "skipped", label: t("cron.status.skipped") },
 ];
 
-const RUN_DELIVERY_OPTIONS: Array<{ value: CronDeliveryStatus; label: string }> = [
-  { value: "delivered", label: "Delivered" },
-  { value: "not-delivered", label: "Not delivered" },
-  { value: "unknown", label: "Unknown" },
-  { value: "not-requested", label: "Not requested" },
+const getRunDeliveryOptions = (): Array<{ value: CronDeliveryStatus; label: string }> => [
+  { value: "delivered", label: t("cron.status.delivered") },
+  { value: "not-delivered", label: t("cron.status.notDelivered") },
+  { value: "unknown", label: t("common.unknown") },
+  { value: "not-requested", label: t("cron.status.notRequested") },
 ];
 
 function toggleSelection<T extends string>(selected: T[], value: T, checked: boolean): T[] {
@@ -104,9 +105,9 @@ function toggleSelection<T extends string>(selected: T[], value: T, checked: boo
   return Array.from(set);
 }
 
-function summarizeSelection(selectedLabels: string[], allLabel: string) {
+function summarizeSelection(selectedLabels: string[], allLabelKey: string) {
   if (selectedLabels.length === 0) {
-    return allLabel;
+    return t(allLabelKey);
   }
   if (selectedLabels.length <= 2) {
     return selectedLabels.join(", ");
@@ -132,7 +133,7 @@ function buildChannelOptions(props: CronProps): string[] {
 
 function resolveChannelLabel(props: CronProps, channel: string): string {
   if (channel === "last") {
-    return "last";
+    return t("cron.form.channelLast") || "last";
   }
   const meta = props.channelMeta?.find((entry) => entry.id === channel);
   if (meta?.label) {
@@ -177,7 +178,7 @@ function renderRunFilterDropdown(params: {
             )}
           </div>
           <div class="row">
-            <button class="btn" type="button" @click=${params.onClear}>Clear</button>
+            <button class="btn" type="button" @click=${params.onClear}>${t("cron.actions.clear")}</button>
           </div>
         </div>
       </details>
@@ -243,22 +244,24 @@ function fieldLabelForKey(
   deliveryMode: CronFormState["deliveryMode"],
 ) {
   if (key === "payloadText") {
-    return form.payloadKind === "systemEvent" ? "Main timeline message" : "Assistant task prompt";
+    return form.payloadKind === "systemEvent"
+      ? t("cron.form.payloadTextSystem")
+      : t("cron.form.payloadTextAgent");
   }
   if (key === "deliveryTo") {
-    return deliveryMode === "webhook" ? "Webhook URL" : "To";
+    return deliveryMode === "webhook" ? t("cron.form.webhookUrl") : t("cron.form.to");
   }
   const labels: Record<CronFieldKey, string> = {
-    name: "Name",
-    scheduleAt: "Run at",
-    everyAmount: "Every",
-    cronExpr: "Expression",
-    staggerAmount: "Stagger window",
-    payloadText: "Payload text",
-    payloadModel: "Model",
-    payloadThinking: "Thinking",
-    timeoutSeconds: "Timeout (seconds)",
-    deliveryTo: "To",
+    name: t("cron.form.name"),
+    scheduleAt: t("cron.form.runAt"),
+    everyAmount: t("cron.form.every"),
+    cronExpr: t("cron.form.cronExpr"),
+    staggerAmount: t("cron.form.staggerWindow"),
+    payloadText: t("cron.form.payloadTextAgent"),
+    payloadModel: t("cron.form.model"),
+    payloadThinking: t("cron.form.thinking"),
+    timeoutSeconds: t("cron.form.timeout"),
+    deliveryTo: t("cron.form.to"),
   };
   return labels[key];
 }
@@ -314,7 +317,7 @@ function renderFieldLabel(text: string, required = false) {
       required
         ? html`
             <span class="cron-required-marker" aria-hidden="true">*</span>
-            <span class="cron-required-sr">required</span>
+            <span class="cron-required-sr">${t("cron.form.required")}</span>
           `
         : nothing
     }
@@ -330,17 +333,19 @@ export function renderCron(props: CronProps) {
     props.runsJobId == null ? undefined : props.jobs.find((job) => job.id === props.runsJobId);
   const selectedRunTitle =
     props.runsScope === "all"
-      ? "all jobs"
-      : (selectedJob?.name ?? props.runsJobId ?? "(select a job)");
+      ? t("cron.runs.allJobs")
+      : (selectedJob?.name ?? props.runsJobId ?? `(${t("cron.runs.selectJob")})`);
   const runs = props.runs;
-  const selectedStatusLabels = RUN_STATUS_OPTIONS.filter((option) =>
-    props.runsStatuses.includes(option.value),
-  ).map((option) => option.label);
-  const selectedDeliveryLabels = RUN_DELIVERY_OPTIONS.filter((option) =>
-    props.runsDeliveryStatuses.includes(option.value),
-  ).map((option) => option.label);
-  const statusSummary = summarizeSelection(selectedStatusLabels, "All statuses");
-  const deliverySummary = summarizeSelection(selectedDeliveryLabels, "All delivery");
+  const runStatusOptions = getRunStatusOptions();
+  const runDeliveryOptions = getRunDeliveryOptions();
+  const selectedStatusLabels = runStatusOptions
+    .filter((option) => props.runsStatuses.includes(option.value))
+    .map((option) => option.label);
+  const selectedDeliveryLabels = runDeliveryOptions
+    .filter((option) => props.runsDeliveryStatuses.includes(option.value))
+    .map((option) => option.label);
+  const statusSummary = summarizeSelection(selectedStatusLabels, "cron.runs.allStatuses");
+  const deliverySummary = summarizeSelection(selectedDeliveryLabels, "cron.runs.allDelivery");
   const supportsAnnounce =
     props.form.sessionTarget === "isolated" && props.form.payloadKind === "agentTurn";
   const selectedDeliveryMode =
@@ -349,31 +354,31 @@ export function renderCron(props: CronProps) {
   const blockedByValidation = !props.busy && blockingFields.length > 0;
   const submitDisabledReason =
     blockedByValidation && !props.canSubmit
-      ? `Fix ${blockingFields.length} ${blockingFields.length === 1 ? "field" : "fields"} to continue.`
+      ? t("cron.validation.fixFields", { count: String(blockingFields.length) })
       : "";
   return html`
     <section class="card cron-summary-strip">
       <div class="cron-summary-strip__left">
         <div class="cron-summary-item">
-          <div class="cron-summary-label">Enabled</div>
+          <div class="cron-summary-label">${t("cron.summary.enabled")}</div>
           <div class="cron-summary-value">
             <span class=${`chip ${props.status?.enabled ? "chip-ok" : "chip-danger"}`}>
-              ${props.status ? (props.status.enabled ? "Yes" : "No") : "n/a"}
+              ${props.status ? (props.status.enabled ? t("cron.summary.yes") : t("cron.summary.no")) : t("common.na")}
             </span>
           </div>
         </div>
         <div class="cron-summary-item">
-          <div class="cron-summary-label">Jobs</div>
-          <div class="cron-summary-value">${props.status?.jobs ?? "n/a"}</div>
+          <div class="cron-summary-label">${t("cron.summary.jobs")}</div>
+          <div class="cron-summary-value">${props.status?.jobs ?? t("common.na")}</div>
         </div>
         <div class="cron-summary-item cron-summary-item--wide">
-          <div class="cron-summary-label">Next wake</div>
+          <div class="cron-summary-label">${t("cron.summary.nextWake")}</div>
           <div class="cron-summary-value">${formatNextRun(props.status?.nextWakeAtMs ?? null)}</div>
         </div>
       </div>
       <div class="cron-summary-strip__actions">
         <button class="btn" ?disabled=${props.loading} @click=${props.onRefresh}>
-          ${props.loading ? "Refreshing..." : "Refresh"}
+          ${props.loading ? t("cron.summary.refreshing") : t("cron.summary.refresh")}
         </button>
         ${props.error ? html`<span class="muted">${props.error}</span>` : nothing}
       </div>
@@ -384,17 +389,17 @@ export function renderCron(props: CronProps) {
         <section class="card">
           <div class="row" style="justify-content: space-between; align-items: flex-start; gap: 12px;">
             <div>
-              <div class="card-title">Jobs</div>
-              <div class="card-sub">All scheduled jobs stored in the gateway.</div>
+              <div class="card-title">${t("cron.jobs.title")}</div>
+              <div class="card-sub">${t("cron.jobs.subtitle")}</div>
             </div>
             <div class="muted">${props.jobs.length} shown of ${props.jobsTotal}</div>
           </div>
           <div class="filters" style="margin-top: 12px;">
             <label class="field cron-filter-search">
-              <span>Search jobs</span>
+              <span>${t("cron.jobs.search")}</span>
               <input
                 .value=${props.jobsQuery}
-                placeholder="Name, description, or agent"
+                placeholder="${t("cron.jobs.searchPlaceholder")}"
                 @input=${(e: Event) =>
                   props.onJobsFiltersChange({
                     cronJobsQuery: (e.target as HTMLInputElement).value,
@@ -402,7 +407,7 @@ export function renderCron(props: CronProps) {
               />
             </label>
             <label class="field">
-              <span>Enabled</span>
+              <span>${t("cron.jobs.enabledFilter")}</span>
               <select
                 .value=${props.jobsEnabledFilter}
                 @change=${(e: Event) =>
@@ -411,13 +416,13 @@ export function renderCron(props: CronProps) {
                       .value as CronJobsEnabledFilter,
                   })}
               >
-                <option value="all">All</option>
-                <option value="enabled">Enabled</option>
-                <option value="disabled">Disabled</option>
+                <option value="all">${t("cron.jobs.all")}</option>
+                <option value="enabled">${t("cron.jobs.enabled")}</option>
+                <option value="disabled">${t("cron.jobs.disabled")}</option>
               </select>
             </label>
             <label class="field">
-              <span>Sort</span>
+              <span>${t("cron.jobs.sort")}</span>
               <select
                 .value=${props.jobsSortBy}
                 @change=${(e: Event) =>
@@ -425,13 +430,13 @@ export function renderCron(props: CronProps) {
                     cronJobsSortBy: (e.target as HTMLSelectElement).value as CronJobsSortBy,
                   })}
               >
-                <option value="nextRunAtMs">Next run</option>
-                <option value="updatedAtMs">Recently updated</option>
-                <option value="name">Name</option>
+                <option value="nextRunAtMs">${t("cron.jobs.nextRun")}</option>
+                <option value="updatedAtMs">${t("cron.jobs.recentlyUpdated")}</option>
+                <option value="name">${t("cron.jobs.name")}</option>
               </select>
             </label>
             <label class="field">
-              <span>Direction</span>
+              <span>${t("cron.jobs.direction")}</span>
               <select
                 .value=${props.jobsSortDir}
                 @change=${(e: Event) =>
@@ -439,15 +444,15 @@ export function renderCron(props: CronProps) {
                     cronJobsSortDir: (e.target as HTMLSelectElement).value as CronSortDir,
                   })}
               >
-                <option value="asc">Ascending</option>
-                <option value="desc">Descending</option>
+                <option value="asc">${t("cron.jobs.ascending")}</option>
+                <option value="desc">${t("cron.jobs.descending")}</option>
               </select>
             </label>
           </div>
           ${
             props.jobs.length === 0
               ? html`
-                  <div class="muted" style="margin-top: 12px">No matching jobs.</div>
+                  <div class="muted" style="margin-top: 12px">${t("cron.jobs.noMatching")}</div>
                 `
               : html`
                   <div class="list" style="margin-top: 12px;">
@@ -464,7 +469,7 @@ export function renderCron(props: CronProps) {
                       ?disabled=${props.loading || props.jobsLoadingMore}
                       @click=${props.onLoadMoreJobs}
                     >
-                      ${props.jobsLoadingMore ? "Loading..." : "Load more jobs"}
+                      ${props.jobsLoadingMore ? t("cron.jobs.loadingMore") : t("cron.jobs.loadMore")}
                     </button>
                   </div>
                 `
@@ -475,12 +480,12 @@ export function renderCron(props: CronProps) {
         <section class="card">
           <div class="row" style="justify-content: space-between; align-items: flex-start; gap: 12px;">
             <div>
-              <div class="card-title">Run history</div>
+              <div class="card-title">${t("cron.runs.title")}</div>
               <div class="card-sub">
                 ${
                   props.runsScope === "all"
-                    ? "Latest runs across all jobs."
-                    : `Latest runs for ${selectedRunTitle}.`
+                    ? t("cron.runs.subtitleAll")
+                    : t("cron.runs.subtitleJob", { job: selectedRunTitle })
                 }
               </div>
             </div>
@@ -489,7 +494,7 @@ export function renderCron(props: CronProps) {
           <div class="cron-run-filters">
             <div class="cron-run-filters__row cron-run-filters__row--primary">
               <label class="field">
-                <span>Scope</span>
+                <span>${t("cron.runs.scope")}</span>
                 <select
                   .value=${props.runsScope}
                   @change=${(e: Event) =>
@@ -497,15 +502,15 @@ export function renderCron(props: CronProps) {
                       cronRunsScope: (e.target as HTMLSelectElement).value as CronRunScope,
                     })}
                 >
-                  <option value="all">All jobs</option>
-                  <option value="job" ?disabled=${props.runsJobId == null}>Selected job</option>
+                  <option value="all">${t("cron.runs.allJobs")}</option>
+                  <option value="job" ?disabled=${props.runsJobId == null}>${t("cron.runs.selectedJob")}</option>
                 </select>
               </label>
               <label class="field cron-run-filter-search">
-                <span>Search runs</span>
+                <span>${t("cron.runs.search")}</span>
                 <input
                   .value=${props.runsQuery}
-                  placeholder="Summary, error, or job"
+                  placeholder="${t("cron.runs.searchPlaceholder")}"
                   @input=${(e: Event) =>
                     props.onRunsFiltersChange({
                       cronRunsQuery: (e.target as HTMLInputElement).value,
@@ -513,7 +518,7 @@ export function renderCron(props: CronProps) {
                 />
               </label>
               <label class="field">
-                <span>Sort</span>
+                <span>${t("cron.runs.sort")}</span>
                 <select
                   .value=${props.runsSortDir}
                   @change=${(e: Event) =>
@@ -521,17 +526,17 @@ export function renderCron(props: CronProps) {
                       cronRunsSortDir: (e.target as HTMLSelectElement).value as CronSortDir,
                     })}
                 >
-                  <option value="desc">Newest first</option>
-                  <option value="asc">Oldest first</option>
+                  <option value="desc">${t("cron.runs.newestFirst")}</option>
+                  <option value="asc">${t("cron.runs.oldestFirst")}</option>
                 </select>
               </label>
             </div>
             <div class="cron-run-filters__row cron-run-filters__row--secondary">
               ${renderRunFilterDropdown({
                 id: "status",
-                title: "Status",
+                title: t("cron.runs.status"),
                 summary: statusSummary,
-                options: RUN_STATUS_OPTIONS,
+                options: runStatusOptions,
                 selected: props.runsStatuses,
                 onToggle: (value, checked) => {
                   const next = toggleSelection(
@@ -547,9 +552,9 @@ export function renderCron(props: CronProps) {
               })}
               ${renderRunFilterDropdown({
                 id: "delivery",
-                title: "Delivery",
+                title: t("cron.runs.delivery"),
                 summary: deliverySummary,
-                options: RUN_DELIVERY_OPTIONS,
+                options: runDeliveryOptions,
                 selected: props.runsDeliveryStatuses,
                 onToggle: (value, checked) => {
                   const next = toggleSelection(
@@ -568,11 +573,11 @@ export function renderCron(props: CronProps) {
           ${
             props.runsScope === "job" && props.runsJobId == null
               ? html`
-                  <div class="muted" style="margin-top: 12px">Select a job to inspect run history.</div>
+                  <div class="muted" style="margin-top: 12px">${t("cron.runs.selectJob")}</div>
                 `
               : runs.length === 0
                 ? html`
-                    <div class="muted" style="margin-top: 12px">No matching runs.</div>
+                    <div class="muted" style="margin-top: 12px">${t("cron.runs.noMatching")}</div>
                   `
                 : html`
                     <div class="list" style="margin-top: 12px;">
@@ -589,7 +594,7 @@ export function renderCron(props: CronProps) {
                       ?disabled=${props.runsLoadingMore}
                       @click=${props.onLoadMoreRuns}
                     >
-                      ${props.runsLoadingMore ? "Loading..." : "Load more runs"}
+                      ${props.runsLoadingMore ? t("cron.runs.loadingMore") : t("cron.runs.loadMore")}
                     </button>
                   </div>
                 `
@@ -599,24 +604,24 @@ export function renderCron(props: CronProps) {
       </div>
 
       <section class="card cron-workspace-form">
-        <div class="card-title">${isEditing ? "Edit Job" : "New Job"}</div>
+        <div class="card-title">${isEditing ? t("cron.form.editJob") : t("cron.form.newJob")}</div>
         <div class="card-sub">
-          ${isEditing ? "Update the selected scheduled job." : "Create a scheduled wakeup or agent run."}
+          ${isEditing ? t("cron.form.subtitleEdit") : t("cron.form.subtitleNew")}
         </div>
         <div class="cron-form">
           <div class="cron-required-legend">
-            <span class="cron-required-marker" aria-hidden="true">*</span> Required
+            <span class="cron-required-marker" aria-hidden="true">*</span> ${t("cron.form.required")}
           </div>
           <section class="cron-form-section">
-            <div class="cron-form-section__title">Basics</div>
-            <div class="cron-form-section__sub">Name it, choose the assistant, and set enabled state.</div>
+            <div class="cron-form-section__title">${t("cron.form.basics")}</div>
+            <div class="cron-form-section__sub">${t("cron.form.basicsSub")}</div>
             <div class="form-grid cron-form-grid">
               <label class="field">
-                ${renderFieldLabel("Name", true)}
+                ${renderFieldLabel(t("cron.form.name"), true)}
                 <input
                   id="cron-name"
                   .value=${props.form.name}
-                  placeholder="Morning brief"
+                  placeholder="${t("cron.form.namePlaceholder")}"
                   aria-invalid=${props.fieldErrors.name ? "true" : "false"}
                   aria-describedby=${ifDefined(
                     props.fieldErrors.name ? errorIdForField("name") : undefined,
@@ -627,10 +632,10 @@ export function renderCron(props: CronProps) {
                 ${renderFieldError(props.fieldErrors.name, errorIdForField("name"))}
               </label>
               <label class="field">
-                <span>Description</span>
+                <span>${t("cron.form.description")}</span>
                 <input
                   .value=${props.form.description}
-                  placeholder="Optional context for this job"
+                  placeholder="${t("cron.form.descriptionPlaceholder")}"
                   @input=${(e: Event) =>
                     props.onFormChange({ description: (e.target as HTMLInputElement).value })}
                 />
@@ -657,17 +662,17 @@ export function renderCron(props: CronProps) {
                   @change=${(e: Event) =>
                     props.onFormChange({ enabled: (e.target as HTMLInputElement).checked })}
                 />
-                <span class="field-checkbox__label">Enabled</span>
+                <span class="field-checkbox__label">${t("cron.form.enabled")}</span>
               </label>
             </div>
           </section>
 
           <section class="cron-form-section">
-            <div class="cron-form-section__title">Schedule</div>
-            <div class="cron-form-section__sub">Control when this job runs.</div>
+            <div class="cron-form-section__title">${t("cron.form.schedule")}</div>
+            <div class="cron-form-section__sub">${t("cron.form.scheduleSub")}</div>
             <div class="form-grid cron-form-grid">
               <label class="field cron-span-2">
-                ${renderFieldLabel("Schedule")}
+                ${renderFieldLabel(t("cron.form.scheduleKind"))}
                 <select
                   id="cron-schedule-kind"
                   .value=${props.form.scheduleKind}
@@ -677,9 +682,9 @@ export function renderCron(props: CronProps) {
                         .value as CronFormState["scheduleKind"],
                     })}
                 >
-                  <option value="every">Every</option>
-                  <option value="at">At</option>
-                  <option value="cron">Cron</option>
+                  <option value="every">${t("cron.form.every")}</option>
+                  <option value="at">${t("cron.form.at")}</option>
+                  <option value="cron">${t("cron.form.cron")}</option>
                 </select>
               </label>
             </div>
@@ -687,11 +692,11 @@ export function renderCron(props: CronProps) {
           </section>
 
           <section class="cron-form-section">
-            <div class="cron-form-section__title">Execution</div>
-            <div class="cron-form-section__sub">Choose when to wake, and what this job should do.</div>
+            <div class="cron-form-section__title">${t("cron.form.execution")}</div>
+            <div class="cron-form-section__sub">${t("cron.form.executionSub")}</div>
             <div class="form-grid cron-form-grid">
               <label class="field">
-                ${renderFieldLabel("Session")}
+                ${renderFieldLabel(t("cron.form.session"))}
                 <select
                   id="cron-session-target"
                   .value=${props.form.sessionTarget}
@@ -701,13 +706,13 @@ export function renderCron(props: CronProps) {
                         .value as CronFormState["sessionTarget"],
                     })}
                 >
-                  <option value="main">Main</option>
-                  <option value="isolated">Isolated</option>
+                  <option value="main">${t("cron.form.sessionMain")}</option>
+                  <option value="isolated">${t("cron.form.sessionIsolated")}</option>
                 </select>
-                <div class="cron-help">Main posts a system event. Isolated runs a dedicated agent turn.</div>
+                <div class="cron-help">${t("cron.form.sessionHelp")}</div>
               </label>
               <label class="field">
-                ${renderFieldLabel("Wake mode")}
+                ${renderFieldLabel(t("cron.form.wakeMode"))}
                 <select
                   id="cron-wake-mode"
                   .value=${props.form.wakeMode}
@@ -716,13 +721,13 @@ export function renderCron(props: CronProps) {
                       wakeMode: (e.target as HTMLSelectElement).value as CronFormState["wakeMode"],
                     })}
                 >
-                  <option value="now">Now</option>
-                  <option value="next-heartbeat">Next heartbeat</option>
+                  <option value="now">${t("cron.form.wakeNow")}</option>
+                  <option value="next-heartbeat">${t("cron.form.wakeNext")}</option>
                 </select>
-                <div class="cron-help">Now triggers immediately. Next heartbeat waits for the next cycle.</div>
+                <div class="cron-help">${t("cron.form.wakeModeHelp")}</div>
               </label>
               <label class="field ${isAgentTurn ? "" : "cron-span-2"}">
-                ${renderFieldLabel("What should run?")}
+                ${renderFieldLabel(t("cron.form.payloadKind"))}
                 <select
                   id="cron-payload-kind"
                   .value=${props.form.payloadKind}
@@ -732,14 +737,14 @@ export function renderCron(props: CronProps) {
                         .value as CronFormState["payloadKind"],
                     })}
                 >
-                  <option value="systemEvent">Post message to main timeline</option>
-                  <option value="agentTurn">Run assistant task (isolated)</option>
+                  <option value="systemEvent">${t("cron.form.payloadSystem")}</option>
+                  <option value="agentTurn">${t("cron.form.payloadAgent")}</option>
                 </select>
                 <div class="cron-help">
                   ${
                     props.form.payloadKind === "systemEvent"
-                      ? "Sends your text to the gateway main timeline (good for reminders/triggers)."
-                      : "Starts an assistant run in its own session using your prompt."
+                      ? t("cron.form.payloadHelpSystem")
+                      : t("cron.form.payloadHelpAgent")
                   }
                 </div>
               </label>
@@ -747,11 +752,11 @@ export function renderCron(props: CronProps) {
                 isAgentTurn
                   ? html`
                       <label class="field">
-                        ${renderFieldLabel("Timeout (seconds)")}
+                        ${renderFieldLabel(t("cron.form.timeout"))}
                         <input
                           id="cron-timeout-seconds"
                           .value=${props.form.timeoutSeconds}
-                          placeholder="Optional, e.g. 90"
+                          placeholder="${t("cron.form.timeoutPlaceholder")}"
                           aria-invalid=${props.fieldErrors.timeoutSeconds ? "true" : "false"}
                           aria-describedby=${ifDefined(
                             props.fieldErrors.timeoutSeconds
@@ -764,7 +769,7 @@ export function renderCron(props: CronProps) {
                             })}
                         />
                         <div class="cron-help">
-                          Optional. Leave blank to use the gateway default timeout behavior for this run.
+                          ${t("cron.form.timeoutHelp")}
                         </div>
                         ${renderFieldError(
                           props.fieldErrors.timeoutSeconds,
@@ -778,8 +783,8 @@ export function renderCron(props: CronProps) {
             <label class="field cron-span-2">
               ${renderFieldLabel(
                 props.form.payloadKind === "systemEvent"
-                  ? "Main timeline message"
-                  : "Assistant task prompt",
+                  ? t("cron.form.payloadTextSystem")
+                  : t("cron.form.payloadTextAgent"),
                 true,
               )}
               <textarea
@@ -800,11 +805,11 @@ export function renderCron(props: CronProps) {
           </section>
 
           <section class="cron-form-section">
-            <div class="cron-form-section__title">Delivery</div>
-            <div class="cron-form-section__sub">Choose where run summaries are sent.</div>
+            <div class="cron-form-section__title">${t("cron.form.delivery")}</div>
+            <div class="cron-form-section__sub">${t("cron.form.deliverySub")}</div>
             <div class="form-grid cron-form-grid">
               <label class="field ${selectedDeliveryMode === "none" ? "cron-span-2" : ""}">
-                ${renderFieldLabel("Result delivery")}
+                ${renderFieldLabel(t("cron.form.deliveryMode"))}
                 <select
                   id="cron-delivery-mode"
                   .value=${selectedDeliveryMode}
@@ -817,20 +822,20 @@ export function renderCron(props: CronProps) {
                   ${
                     supportsAnnounce
                       ? html`
-                          <option value="announce">Announce summary (default)</option>
+                          <option value="announce">${t("cron.form.deliveryAnnounce")}</option>
                         `
                       : nothing
                   }
-                  <option value="webhook">Webhook POST</option>
-                  <option value="none">None (internal)</option>
+                  <option value="webhook">${t("cron.form.deliveryWebhook")}</option>
+                  <option value="none">${t("cron.form.deliveryNone")}</option>
                 </select>
-                <div class="cron-help">Announce posts a summary to chat. None keeps execution internal.</div>
+                <div class="cron-help">${t("cron.form.deliveryHelp")}</div>
               </label>
               ${
                 selectedDeliveryMode !== "none"
                   ? html`
                       <label class="field ${selectedDeliveryMode === "webhook" ? "cron-span-2" : ""}">
-                        ${renderFieldLabel(selectedDeliveryMode === "webhook" ? "Webhook URL" : "Channel", selectedDeliveryMode === "webhook")}
+                        ${renderFieldLabel(selectedDeliveryMode === "webhook" ? t("cron.form.webhookUrl") : t("cron.form.channel"), selectedDeliveryMode === "webhook")}
                         ${
                           selectedDeliveryMode === "webhook"
                             ? html`
@@ -848,7 +853,7 @@ export function renderCron(props: CronProps) {
                                     props.onFormChange({
                                       deliveryTo: (e.target as HTMLInputElement).value,
                                     })}
-                                  placeholder="https://example.com/cron"
+                                  placeholder="${t("cron.form.webhookUrlPlaceholder")}"
                                 />
                               `
                             : html`
@@ -872,10 +877,10 @@ export function renderCron(props: CronProps) {
                         ${
                           selectedDeliveryMode === "announce"
                             ? html`
-                                <div class="cron-help">Choose which connected channel receives the summary.</div>
+                                <div class="cron-help">${t("cron.form.channelHelp")}</div>
                               `
                             : html`
-                                <div class="cron-help">Send run summaries to a webhook endpoint.</div>
+                                <div class="cron-help">${t("cron.form.webhookHelp")}</div>
                               `
                         }
                       </label>
@@ -883,7 +888,7 @@ export function renderCron(props: CronProps) {
                         selectedDeliveryMode === "announce"
                           ? html`
                               <label class="field cron-span-2">
-                                ${renderFieldLabel("To")}
+                                ${renderFieldLabel(t("cron.form.to"))}
                                 <input
                                   id="cron-delivery-to"
                                   .value=${props.form.deliveryTo}
@@ -892,9 +897,9 @@ export function renderCron(props: CronProps) {
                                     props.onFormChange({
                                       deliveryTo: (e.target as HTMLInputElement).value,
                                     })}
-                                  placeholder="+1555... or chat id"
+                                  placeholder="${t("cron.form.toPlaceholder")}"
                                 />
-                                <div class="cron-help">Optional recipient override (chat id, phone, or user id).</div>
+                                <div class="cron-help">${t("cron.form.toHelp")}</div>
                               </label>
                             `
                           : nothing
@@ -914,9 +919,9 @@ export function renderCron(props: CronProps) {
           </section>
 
           <details class="cron-advanced">
-            <summary class="cron-advanced__summary">Advanced</summary>
+            <summary class="cron-advanced__summary">${t("cron.form.advanced")}</summary>
             <div class="cron-help">
-              Optional overrides for delivery guarantees, schedule jitter, and model controls.
+              ${t("cron.form.advancedSub")}
             </div>
             <div class="form-grid cron-form-grid">
               <label class="field checkbox cron-checkbox">
@@ -928,8 +933,8 @@ export function renderCron(props: CronProps) {
                       deleteAfterRun: (e.target as HTMLInputElement).checked,
                     })}
                 />
-                <span class="field-checkbox__label">Delete after run</span>
-                <div class="cron-help">Best for one-shot reminders that should auto-clean up.</div>
+                <span class="field-checkbox__label">${t("cron.form.deleteAfterRun")}</span>
+                <div class="cron-help">${t("cron.form.deleteAfterRunHelp")}</div>
               </label>
               <label class="field checkbox cron-checkbox">
                 <input
@@ -940,8 +945,8 @@ export function renderCron(props: CronProps) {
                       clearAgent: (e.target as HTMLInputElement).checked,
                     })}
                 />
-                <span class="field-checkbox__label">Clear agent override</span>
-                <div class="cron-help">Force this job to use the gateway default assistant.</div>
+                <span class="field-checkbox__label">${t("cron.form.clearAgent")}</span>
+                <div class="cron-help">${t("cron.form.clearAgentHelp")}</div>
               </label>
               ${
                 isCronSchedule
@@ -955,12 +960,12 @@ export function renderCron(props: CronProps) {
                               scheduleExact: (e.target as HTMLInputElement).checked,
                             })}
                         />
-                        <span class="field-checkbox__label">Exact timing (no stagger)</span>
-                        <div class="cron-help">Run on exact cron boundaries with no spread.</div>
+                        <span class="field-checkbox__label">${t("cron.form.exactTiming")}</span>
+                        <div class="cron-help">${t("cron.form.exactTimingHelp")}</div>
                       </label>
                       <div class="cron-stagger-group cron-span-2">
                         <label class="field">
-                          ${renderFieldLabel("Stagger window")}
+                          ${renderFieldLabel(t("cron.form.staggerWindow"))}
                           <input
                             id="cron-stagger-amount"
                             .value=${props.form.staggerAmount}
@@ -983,7 +988,7 @@ export function renderCron(props: CronProps) {
                           )}
                         </label>
                         <label class="field">
-                          <span>Stagger unit</span>
+                          <span>${t("cron.form.staggerUnit")}</span>
                           <select
                             .value=${props.form.staggerUnit}
                             ?disabled=${props.form.scheduleExact}
@@ -993,8 +998,8 @@ export function renderCron(props: CronProps) {
                                   .value as CronFormState["staggerUnit"],
                               })}
                           >
-                            <option value="seconds">Seconds</option>
-                            <option value="minutes">Minutes</option>
+                            <option value="seconds">${t("cron.form.seconds")}</option>
+                            <option value="minutes">${t("cron.form.minutes")}</option>
                           </select>
                         </label>
                       </div>
@@ -1005,7 +1010,7 @@ export function renderCron(props: CronProps) {
                 isAgentTurn
                   ? html`
                       <label class="field">
-                        ${renderFieldLabel("Model")}
+                        ${renderFieldLabel(t("cron.form.model"))}
                         <input
                           id="cron-payload-model"
                           .value=${props.form.payloadModel}
@@ -1014,14 +1019,14 @@ export function renderCron(props: CronProps) {
                             props.onFormChange({
                               payloadModel: (e.target as HTMLInputElement).value,
                             })}
-                          placeholder="openai/gpt-5.2"
+                          placeholder="${t("cron.form.modelPlaceholder")}"
                         />
                         <div class="cron-help">
-                          Start typing to pick a known model, or enter a custom one.
+                          ${t("cron.form.modelHelp")}
                         </div>
                       </label>
                       <label class="field">
-                        ${renderFieldLabel("Thinking")}
+                        ${renderFieldLabel(t("cron.form.thinking"))}
                         <input
                           id="cron-payload-thinking"
                           .value=${props.form.payloadThinking}
@@ -1030,9 +1035,9 @@ export function renderCron(props: CronProps) {
                             props.onFormChange({
                               payloadThinking: (e.target as HTMLInputElement).value,
                             })}
-                          placeholder="low"
+                          placeholder="${t("cron.form.thinkingPlaceholder")}"
                         />
-                        <div class="cron-help">Use a suggested level or enter a provider-specific value.</div>
+                        <div class="cron-help">${t("cron.form.thinkingHelp")}</div>
                       </label>
                     `
                   : nothing
@@ -1049,8 +1054,8 @@ export function renderCron(props: CronProps) {
                               deliveryBestEffort: (e.target as HTMLInputElement).checked,
                             })}
                         />
-                        <span class="field-checkbox__label">Best effort delivery</span>
-                        <div class="cron-help">Do not fail the job if delivery itself fails.</div>
+                        <span class="field-checkbox__label">${t("cron.form.bestEffort")}</span>
+                        <div class="cron-help">${t("cron.form.bestEffortHelp")}</div>
                       </label>
                     `
                   : nothing
@@ -1062,8 +1067,8 @@ export function renderCron(props: CronProps) {
           blockedByValidation
             ? html`
                 <div class="cron-form-status" role="status" aria-live="polite">
-                  <div class="cron-form-status__title">Can't add job yet</div>
-                  <div class="cron-help">Fill the required fields below to enable submit.</div>
+                  <div class="cron-form-status__title">${t("cron.validation.cantAdd")}</div>
+                  <div class="cron-help">${t("cron.validation.fillRequired")}</div>
                   <ul class="cron-form-status__list">
                     ${blockingFields.map(
                       (field) => html`
@@ -1085,7 +1090,7 @@ export function renderCron(props: CronProps) {
         }
         <div class="row cron-form-actions">
           <button class="btn primary" ?disabled=${props.busy || !props.canSubmit} @click=${props.onAdd}>
-            ${props.busy ? "Saving..." : isEditing ? "Save changes" : "Add job"}
+            ${props.busy ? t("cron.jobs.loadingMore") : isEditing ? t("cron.actions.saveChanges") : t("cron.actions.addJob")}
           </button>
           ${
             submitDisabledReason
@@ -1096,7 +1101,7 @@ export function renderCron(props: CronProps) {
             isEditing
               ? html`
                   <button class="btn" ?disabled=${props.busy} @click=${props.onCancelEdit}>
-                    Cancel
+                    ${t("cron.actions.cancel")}
                   </button>
                 `
               : nothing
@@ -1118,7 +1123,7 @@ function renderScheduleFields(props: CronProps) {
   if (form.scheduleKind === "at") {
     return html`
       <label class="field cron-span-2" style="margin-top: 12px;">
-        ${renderFieldLabel("Run at", true)}
+        ${renderFieldLabel(t("cron.form.runAt"), true)}
         <input
           id="cron-schedule-at"
           type="datetime-local"
@@ -1140,7 +1145,7 @@ function renderScheduleFields(props: CronProps) {
     return html`
       <div class="form-grid cron-form-grid" style="margin-top: 12px;">
         <label class="field">
-          ${renderFieldLabel("Every", true)}
+          ${renderFieldLabel(t("cron.form.every"), true)}
           <input
             id="cron-every-amount"
             .value=${form.everyAmount}
@@ -1152,12 +1157,12 @@ function renderScheduleFields(props: CronProps) {
               props.onFormChange({
                 everyAmount: (e.target as HTMLInputElement).value,
               })}
-            placeholder="30"
+            placeholder="${t("cron.form.everyPlaceholder")}"
           />
           ${renderFieldError(props.fieldErrors.everyAmount, errorIdForField("everyAmount"))}
         </label>
         <label class="field">
-          <span>Unit</span>
+          <span>${t("cron.form.unit")}</span>
           <select
             .value=${form.everyUnit}
             @change=${(e: Event) =>
@@ -1165,9 +1170,9 @@ function renderScheduleFields(props: CronProps) {
                 everyUnit: (e.target as HTMLSelectElement).value as CronFormState["everyUnit"],
               })}
           >
-            <option value="minutes">Minutes</option>
-            <option value="hours">Hours</option>
-            <option value="days">Days</option>
+            <option value="minutes">${t("cron.form.minutes")}</option>
+            <option value="hours">${t("cron.form.hours")}</option>
+            <option value="days">${t("cron.form.days")}</option>
           </select>
         </label>
       </div>
@@ -1176,7 +1181,7 @@ function renderScheduleFields(props: CronProps) {
   return html`
     <div class="form-grid cron-form-grid" style="margin-top: 12px;">
       <label class="field">
-        ${renderFieldLabel("Expression", true)}
+        ${renderFieldLabel(t("cron.form.cronExpr"), true)}
         <input
           id="cron-cron-expr"
           .value=${form.cronExpr}
@@ -1186,22 +1191,22 @@ function renderScheduleFields(props: CronProps) {
           )}
           @input=${(e: Event) =>
             props.onFormChange({ cronExpr: (e.target as HTMLInputElement).value })}
-          placeholder="0 7 * * *"
+          placeholder="${t("cron.form.cronExprPlaceholder")}"
         />
         ${renderFieldError(props.fieldErrors.cronExpr, errorIdForField("cronExpr"))}
       </label>
       <label class="field">
-        <span>Timezone (optional)</span>
+        <span>${t("cron.form.timezone")}</span>
         <input
           .value=${form.cronTz}
           list="cron-tz-suggestions"
           @input=${(e: Event) =>
             props.onFormChange({ cronTz: (e.target as HTMLInputElement).value })}
-          placeholder="America/Los_Angeles"
+          placeholder="${t("cron.form.timezonePlaceholder")}"
         />
-        <div class="cron-help">Pick a common timezone or enter any valid IANA timezone.</div>
+        <div class="cron-help">${t("cron.form.timezoneHelp")}</div>
       </label>
-      <div class="cron-help cron-span-2">Need jitter? Use Advanced → Stagger window / Stagger unit.</div>
+      <div class="cron-help cron-span-2">${t("cron.form.jitterHint")}</div>
     </div>
   `;
 }
@@ -1226,7 +1231,7 @@ function renderJob(job: CronJob, props: CronProps) {
         <div class="list-title">${job.name}</div>
         <div class="list-sub">${formatCronSchedule(job)}</div>
         ${renderJobPayload(job)}
-        ${job.agentId ? html`<div class="muted cron-job-agent">Agent: ${job.agentId}</div>` : nothing}
+        ${job.agentId ? html`<div class="muted cron-job-agent">${t("cron.form.agentId")}: ${job.agentId}</div>` : nothing}
       </div>
       <div class="list-meta">
         ${renderJobState(job)}
@@ -1234,7 +1239,7 @@ function renderJob(job: CronJob, props: CronProps) {
       <div class="cron-job-footer">
         <div class="chip-row cron-job-chips">
           <span class=${`chip ${job.enabled ? "chip-ok" : "chip-danger"}`}>
-            ${job.enabled ? "enabled" : "disabled"}
+            ${job.enabled ? t("cron.job.enabled") : t("cron.job.disabled")}
           </span>
           <span class="chip">${job.sessionTarget}</span>
           <span class="chip">${job.wakeMode}</span>
@@ -1248,7 +1253,7 @@ function renderJob(job: CronJob, props: CronProps) {
               selectAnd(() => props.onEdit(job));
             }}
           >
-            Edit
+            ${t("cron.actions.edit")}
           </button>
           <button
             class="btn"
@@ -1278,7 +1283,7 @@ function renderJob(job: CronJob, props: CronProps) {
               selectAnd(() => props.onRun(job));
             }}
           >
-            Run
+            ${t("cron.actions.run")}
           </button>
           <button
             class="btn"
@@ -1288,7 +1293,7 @@ function renderJob(job: CronJob, props: CronProps) {
               selectAnd(() => props.onLoadRuns(job.id));
             }}
           >
-            History
+            ${t("cron.actions.history")}
           </button>
           <button
             class="btn danger"
@@ -1298,7 +1303,7 @@ function renderJob(job: CronJob, props: CronProps) {
               selectAnd(() => props.onRemove(job));
             }}
           >
-            Remove
+            ${t("cron.actions.remove")}
           </button>
         </div>
       </div>
@@ -1309,7 +1314,7 @@ function renderJob(job: CronJob, props: CronProps) {
 function renderJobPayload(job: CronJob) {
   if (job.payload.kind === "systemEvent") {
     return html`<div class="cron-job-detail">
-      <span class="cron-job-detail-label">System</span>
+      <span class="cron-job-detail-label">${t("cron.job.system")}</span>
       <span class="muted cron-job-detail-value">${job.payload.text}</span>
     </div>`;
   }
@@ -1321,18 +1326,18 @@ function renderJobPayload(job: CronJob) {
         ? ` (${delivery.to})`
         : ""
       : delivery?.channel || delivery?.to
-        ? ` (${delivery.channel ?? "last"}${delivery.to ? ` -> ${delivery.to}` : ""})`
+        ? ` (${delivery.channel ?? t("cron.form.channelLast")}${delivery.to ? ` -> ${delivery.to}` : ""})`
         : "";
 
   return html`
     <div class="cron-job-detail">
-      <span class="cron-job-detail-label">Prompt</span>
+      <span class="cron-job-detail-label">${t("cron.job.prompt")}</span>
       <span class="muted cron-job-detail-value">${job.payload.message}</span>
     </div>
     ${
       delivery
         ? html`<div class="cron-job-detail">
-            <span class="cron-job-detail-label">Delivery</span>
+            <span class="cron-job-detail-label">${t("cron.job.delivery")}</span>
             <span class="muted cron-job-detail-value">${delivery.mode}${deliveryTarget}</span>
           </div>`
         : nothing
@@ -1342,7 +1347,7 @@ function renderJobPayload(job: CronJob) {
 
 function formatStateRelative(ms?: number) {
   if (typeof ms !== "number" || !Number.isFinite(ms)) {
-    return "n/a";
+    return t("common.na");
   }
   return formatRelativeTimestamp(ms);
 }
@@ -1368,17 +1373,17 @@ function renderJobState(job: CronJob) {
   return html`
     <div class="cron-job-state">
       <div class="cron-job-state-row">
-        <span class="cron-job-state-key">Status</span>
+        <span class="cron-job-state-key">${t("cron.runs.status")}</span>
         <span class=${`cron-job-status-pill ${statusClass}`}>${status}</span>
       </div>
       <div class="cron-job-state-row">
-        <span class="cron-job-state-key">Next</span>
+        <span class="cron-job-state-key">${t("overview.stats.cronNext", { time: "" }).replace("{time}", "")}</span>
         <span class="cron-job-state-value" title=${formatMs(nextRunAtMs)}>
           ${formatStateRelative(nextRunAtMs)}
         </span>
       </div>
       <div class="cron-job-state-row">
-        <span class="cron-job-state-key">Last</span>
+        <span class="cron-job-state-key">${t("cron.form.payloadTextAgent")}</span>
         <span class="cron-job-state-value" title=${formatMs(lastRunAtMs)}>
           ${formatStateRelative(lastRunAtMs)}
         </span>
@@ -1408,7 +1413,7 @@ function renderRun(entry: CronRunLogEntry, basePath: string) {
           ${entry.jobName ?? entry.jobId}
           <span class="muted"> · ${status}</span>
         </div>
-        <div class="list-sub cron-run-entry__summary">${entry.summary ?? entry.error ?? "No summary."}</div>
+        <div class="list-sub cron-run-entry__summary">${entry.summary ?? entry.error ?? t("cron.runs.noSummary")}</div>
         <div class="chip-row" style="margin-top: 6px;">
           <span class="chip">${delivery}</span>
           ${entry.model ? html`<span class="chip">${entry.model}</span>` : nothing}
@@ -1418,7 +1423,7 @@ function renderRun(entry: CronRunLogEntry, basePath: string) {
       </div>
       <div class="list-meta cron-run-entry__meta">
         <div>${formatMs(entry.ts)}</div>
-        ${typeof entry.runAtMs === "number" ? html`<div class="muted">Run at ${formatMs(entry.runAtMs)}</div>` : nothing}
+        ${typeof entry.runAtMs === "number" ? html`<div class="muted">${t("cron.runs.runAt")} ${formatMs(entry.runAtMs)}</div>` : nothing}
         <div class="muted">${entry.durationMs ?? 0}ms</div>
         ${
           typeof entry.nextRunAtMs === "number"
@@ -1427,7 +1432,7 @@ function renderRun(entry: CronRunLogEntry, basePath: string) {
         }
         ${
           chatUrl
-            ? html`<div><a class="session-link" href=${chatUrl}>Open run chat</a></div>`
+            ? html`<div><a class="session-link" href=${chatUrl}>${t("cron.runs.openChat")}</a></div>`
             : nothing
         }
         ${entry.error ? html`<div class="muted">${entry.error}</div>` : nothing}
