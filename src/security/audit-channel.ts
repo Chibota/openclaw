@@ -224,7 +224,11 @@ export async function collectChannelSecurityFindings(params: {
           (account as { config?: Record<string, unknown> } | null)?.config ??
           ({} as Record<string, unknown>);
         const dangerousNameMatchingEnabled = isDangerousNameMatchingEnabled(discordCfg);
-        const storeAllowFrom = await readChannelAllowFromStore("discord").catch(() => []);
+        const storeAllowFrom = await readChannelAllowFromStore(
+          "discord",
+          undefined,
+          accountId,
+        ).catch(() => []);
         const discordNameBasedAllowEntries = new Set<string>();
         const discordPathPrefix =
           orderedAccountIds.length > 1 || hasExplicitAccountPath
