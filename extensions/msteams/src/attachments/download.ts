@@ -138,7 +138,9 @@ async function fetchWithAuthFallback(params: {
         return authAttempt;
       }
       if (authAttempt.status !== 401 && authAttempt.status !== 403) {
-        continue;
+        // Non-auth failures (including redirects in guarded fetch mode) should
+        // be handled by the caller's redirect/error policy.
+        return authAttempt;
       }
 
       const finalUrl =
