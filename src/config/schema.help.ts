@@ -1042,6 +1042,14 @@ export const FIELD_HELP: Record<string, string> = {
     "Maximum bytes per cron run-log file before pruning rewrites to the last keepLines entries (for example `2mb`, default `2000000`).",
   "cron.runLog.keepLines":
     "How many trailing run-log lines to retain when a file exceeds maxBytes (default `2000`). Increase for longer forensic history or lower for smaller disks.",
+  "cron.criticLoop":
+    "Configures an optional deterministic critic loop that scores isolated executor output against a spec and can trigger a `needs_replan` outcome when quality is below threshold. Keep disabled by default and enable per rollout.",
+  "cron.criticLoop.enabled":
+    "Feature flag for cron critic-loop scoring and gating. Default is off; when disabled, jobs keep existing behavior with no critic evaluation.",
+  "cron.criticLoop.minScore":
+    "Default pass threshold between 0 and 1 for critic-loop scoring (for example `0.7`). Jobs can override this via payload.criticThreshold when finer control is needed.",
+  "cron.criticLoop.defaultSpec":
+    "Default evaluation spec text used when a job does not provide payload.criticSpec. Use concise acceptance criteria so deterministic scoring stays stable.",
   hooks:
     "Inbound webhook automation surface for mapping external events into wake or agent actions in OpenClaw. Keep this locked down with explicit token/session/agent controls before exposing it beyond trusted networks.",
   "hooks.enabled":
