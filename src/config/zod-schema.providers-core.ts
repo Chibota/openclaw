@@ -763,6 +763,7 @@ export const SignalAccountSchemaBase = z
     actions: z
       .object({
         reactions: z.boolean().optional(),
+        stickers: z.boolean().optional(),
       })
       .strict()
       .optional(),
