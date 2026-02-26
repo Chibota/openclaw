@@ -1,6 +1,5 @@
 import crypto from "node:crypto";
 import { resolveRunModelFallbacksOverride } from "../../agents/agent-scope.js";
-
 import { runWithModelFallback } from "../../agents/model-fallback.js";
 import { runEmbeddedPiAgent } from "../../agents/pi-embedded.js";
 import type { SessionEntry } from "../../config/sessions.js";
@@ -12,8 +11,8 @@ import { stripHeartbeatToken } from "../heartbeat.js";
 import type { OriginatingChannelType } from "../templating.js";
 import { isSilentReplyText, SILENT_REPLY_TOKEN } from "../tokens.js";
 import type { GetReplyOptions, ReplyPayload } from "../types.js";
-import { resolveContextTokens } from "./model-selection.js";
 import { resolveRunAuthProfile } from "./agent-runner-utils.js";
+import { resolveContextTokens } from "./model-selection.js";
 import {
   resolveOriginAccountId,
   resolveOriginMessageProvider,
@@ -52,7 +51,6 @@ export function createFollowupRunner(params: {
     sessionKey,
     storePath,
     defaultModel,
-    agentCfgContextTokens,
   } = params;
   const typingSignals = createTypingSignaler({
     typing,

@@ -300,7 +300,9 @@ describe("createModelSelectionState resolveDefaultReasoningLevel", () => {
 describe("resolveContextTokens", () => {
   it("returns explicit agentCfg.contextTokens when set", () => {
     const result = resolveContextTokens({
-      agentCfg: { contextTokens: 500_000 } as any,
+      agentCfg: { contextTokens: 500_000 } as unknown as NonNullable<
+        NonNullable<OpenClawConfig["agents"]>["defaults"]
+      >,
       cfg: {} as OpenClawConfig,
       provider: "anthropic",
       model: "claude-sonnet-4-5",
