@@ -119,8 +119,13 @@ export async function ackDelivery(id: string, stateDir?: string): Promise<void> 
 /** Update a queue entry after a failed delivery attempt. */
 export async function failDelivery(id: string, error: string, stateDir?: string): Promise<void> {
   const filePath = path.join(resolveQueueDir(stateDir), `${id}.json`);
-  const raw = await fs.promises.readFile(filePath, "utf-8");
-  const entry: QueuedDelivery = JSON.parse(raw);
+  let entry: QueuedDelivery;
+  try {
+    const raw = await fs.promises.readFile(filePath, "utf-8");
+    entry = JSON.parse(raw);
+  } catch {
+    return; // File missing or corrupted — skip update
+  }
   entry.retryCount += 1;
   entry.lastError = error;
   const tmp = `${filePath}.${process.pid}.tmp`;
